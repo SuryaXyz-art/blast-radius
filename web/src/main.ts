@@ -3,10 +3,12 @@ import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
 import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
 import '@fontsource/atkinson-hyperlegible-mono/latin-400.css';
 import './style.css';
+import './guard.css';
 import { NETWORKS, TESTNET, type PlannedCall } from '@blast-radius/engine';
 import { DEPLOYED, type Town } from '@blast-radius/lock';
 import demo from './demo-town.json';
 import { $ } from './dom.js';
+import { GuardRoom } from './guard-room.js';
 import { Lab, type Job } from './lab.js';
 import { LockRoom } from './lock-room.js';
 import { CODE_NAME, type CodeName } from './words.js';
@@ -63,3 +65,9 @@ $<HTMLFormElement>('#own-form').addEventListener('submit', (event) => {
 });
 
 new LockRoom($<HTMLElement>('#lock-room'), lab);
+
+const guard = new GuardRoom($<HTMLElement>('#guard-room'));
+$<HTMLFormElement>('#guard-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  guard.show(String(new FormData(event.target as HTMLFormElement).get('project')));
+});

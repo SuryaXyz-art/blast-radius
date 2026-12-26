@@ -219,6 +219,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "blast-book"
+version = "1.0.0"
+dependencies = [
+ "ed25519-dalek",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "blast-gate"
 version = "1.0.0"
 dependencies = [

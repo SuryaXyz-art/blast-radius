@@ -25,7 +25,9 @@ export const short = (id: string) => (id.length > 14 ? `${id.slice(0, 5)}…${id
 
 /** One sentence that a person can act on. */
 export function explain(error: unknown): string {
-  if (error instanceof BlastError && error.code === 'NETWORK') return 'Stellar did not answer. Check your internet, wait a minute and try again.';
+  // Every browser has its own words for "no connection".
+  const offline = error instanceof Error && /failed to fetch|fetch resource|load failed|network error/i.test(error.message);
+  if (offline || (error instanceof BlastError && error.code === 'NETWORK')) return 'Stellar did not answer. Check your internet, wait a minute and try again.';
   if (error instanceof Error) {
     const hint = (error as { hint?: string }).hint;
     return hint ? `${error.message} ${hint}` : error.message;

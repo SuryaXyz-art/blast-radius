@@ -7,6 +7,7 @@ export const DEPLOYED = {
     vault: '5cdd44bead5052056409750b51c6d3c2b76b1b272d690fe94d6cbfa8878ac3ed',
     vaultGood: 'b9cf4aa591dfcc0f10670c409538c3e1bbb042d134500c1c9b99c40c66e72933',
     vaultBad: '1301121f3fba456741156547eea11ac74052634cb2390feda852ca0b6bcf3cf3',
-    app: '8811aca90c5ca7201fcb2b4d98a5e32ec62c8c57de18e2d6646c741fa02f3c4f'
+    app: '8811aca90c5ca7201fcb2b4d98a5e32ec62c8c57de18e2d6646c741fa02f3c4f',
+    book: '54436a027c4b8c2f023b9bcafccb6fb8b17c4582c2b1b84efb81b03588134bfb'
   }
 };

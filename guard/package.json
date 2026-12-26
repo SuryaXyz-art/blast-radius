@@ -1,0 +1,16 @@
+{
+  "name": "@blast-radius/guard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./owner-button.mjs": "./owner-button.mjs"
+  },
+  "dependencies": {
+    "@blast-radius/engine": "0.1.0",
+    "@blast-radius/lock": "0.1.0",
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}

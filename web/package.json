@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@blast-radius/engine": "0.1.0",
+    "@blast-radius/guard": "0.1.0",
     "@blast-radius/lock": "0.1.0",
     "@fontsource/atkinson-hyperlegible-mono": "6.0.0",
     "@fontsource/atkinson-hyperlegible-next": "6.0.0",

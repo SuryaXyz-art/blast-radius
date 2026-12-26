@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Acts like the firmware in /firmware/approver.rs, including a USB port that dies when the button is pressed. */
 class FakeDabao {
-  readonly key = Keypair.random();
+  constructor(readonly key = Keypair.random()) {}
   losesPortOnPress = false;
   pressed = true;
   wrongKey = false;
@@ -64,6 +64,17 @@ describe('DabaoBoard', () => {
     expect(board.current.key.verify(Buffer.from(digest), Buffer.from(signature))).toBe(true);
     expect(board.current.opens).toBe(3);
     expect(tell.mock.calls).toEqual([['press'], ['reconnect']]);
+  });
+
+  it('signs a second change after the first press has replaced the port', async () => {
+    const dabao = await DabaoBoard.connect(() => {});
+    await dabao.sign(digest);
+    const old = board.current;
+    board.current = new FakeDabao(old.key);
+    old.open = async () => { throw new Error('Failed to open serial port.'); };
+    const second = digest.map((byte) => byte ^ 1);
+    const signature = await dabao.sign(second);
+    expect(old.key.verify(Buffer.from(second), Buffer.from(signature))).toBe(true);
   });
 
   it('says so when nobody presses', async () => {

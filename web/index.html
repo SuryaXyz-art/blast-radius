@@ -16,7 +16,7 @@
       Blast Radius
     </a>
     <nav aria-label="Page">
-      <a href="#stage">Crash test</a><a href="#lock">Approval lock</a><a href="#how">How it works</a>
+      <a href="#stage">Crash test</a><a href="#lock">Approval lock</a><a href="#guard">GitHub guard</a><a href="#how">How it works</a>
     </nav>
   </header>
 
@@ -72,6 +72,19 @@
       <div id="lock-room"></div>
     </section>
 
+    <section class="guard" id="guard" aria-labelledby="guard-title">
+      <div class="guard-head">
+        <h2 id="guard-title">Nothing gets merged without the button.</h2>
+        <p>Somebody who steals your GitHub account can accept any change. But they can't press a button on your desk.
+          The board that guards your contract also holds back every pull request until you press.</p>
+      </div>
+      <form id="guard-form">
+        <label>Your GitHub project <input name="project" required spellcheck="false" autocomplete="off" placeholder="owner/name"></label>
+        <button class="go dark" type="submit">Show what is waiting</button>
+      </form>
+      <div id="guard-room"></div>
+    </section>
+
     <section class="how" id="how" aria-labelledby="how-title">
       <h2 id="how-title">Why you can trust a pass</h2>
       <p>Each call runs four times on today's data. A test that can't notice broken code doesn't count.</p>
@@ -89,6 +102,8 @@
         <li>A pass covers only the calls that were tested. It doesn't replace an audit.</li>
         <li>Stellar's public servers remember about seven days. An app that was quiet for longer can be missed.</li>
         <li>The lock is a testnet example. It has no way back if the board is lost.</li>
+        <li>A thief with your whole GitHub account can switch the guard off there. But they can't fake a press,
+          so the list above shows it, and the lock on Stellar stays closed.</li>
       </ul>
     </section>
   </main>

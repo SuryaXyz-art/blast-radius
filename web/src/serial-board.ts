@@ -18,6 +18,10 @@ export const canUseBoard = serial !== undefined;
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 /** What the person should know while the board is busy. */
 export type Moment = 'press' | 'reconnect';
+export const PRESS: Record<Moment, string> = {
+  press: 'Press the PROG button on the Dabao now, for about half a second. You have one minute.',
+  reconnect: 'The button cut the USB link for a moment, which is normal. Finding the board again… If this takes longer than ten seconds, press PROG once more.',
+};
 type Answer = NonNullable<ReturnType<typeof protocol.read>>;
 
 /** Sends one command and hands over each answer until `accept` returns true. */
@@ -73,16 +77,27 @@ export class DabaoBoard implements Board {
 
   async sign(digest: Uint8Array): Promise<Uint8Array> {
     const message = hex(digest);
+    let asked = false;
+    const ask = () => talk(this.port, protocol.askApproval(message), (a) => {
+      if (a.kind === 'touch') {
+        asked = true;
+        this.tell('press');
+      }
+      return a.kind === 'signature' || a.kind === 'error';
+    }, 75_000); // the board itself gives up after 60 seconds
     let answer: Answer;
     try {
-      answer = await talk(this.port, protocol.askApproval(message), (a) => {
-        if (a.kind === 'touch') this.tell('press');
-        return a.kind === 'signature' || a.kind === 'error';
-      }, 75_000); // the board itself gives up after 60 seconds
-    } catch {
+      answer = await ask().catch(async (error: Error) => {
+        if (asked) throw error;
+        // An earlier press may have given the board a new port.
+        await this.search(protocol.askKey, (a) => a.kind === 'key' && a.value === hex(this.key));
+        return ask();
+      });
+    } catch (error) {
+      if (!asked) throw error;
       // The button also resets the USB port. The board keeps the signature, so we find it again and ask.
       this.tell('reconnect');
-      answer = await this.fetchAgain(message);
+      answer = await this.search(protocol.askAgain(message), (a) => a.kind === 'signature' || a.kind === 'error');
     }
     if (answer.kind !== 'signature') throw new Error(`The board did not sign: ${answer.kind === 'error' ? answer.reason : 'no answer'}.`);
     const signature = bytes(answer.value);
@@ -91,12 +106,13 @@ export class DabaoBoard implements Board {
     return signature;
   }
 
-  private async fetchAgain(message: string): Promise<Answer> {
+  /** Goes through all ports until the board is back and answers. */
+  private async search(command: string, accept: (answer: Answer) => boolean): Promise<Answer> {
     for (let i = 0; i < 20; i++) {
       await wait(1000);
       for (const port of await serial!.getPorts()) {
         try {
-          const answer = await talk(port, protocol.askAgain(message), (a) => a.kind === 'signature' || a.kind === 'error', 2500);
+          const answer = await talk(port, command, accept, 2500);
           this.port = port;
           return answer;
         } catch {

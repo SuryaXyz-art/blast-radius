@@ -1,6 +1,6 @@
 # Blast Radius
 
-**Crash-test a Stellar contract upgrade on live data, see which other apps break with it, and lock the upgrade until it passes.**
+**Crash-test a Stellar contract upgrade on live data, see which other apps break with it, and lock the upgrade until it passes. The same button on your desk also guards the project's code on GitHub.**
 
 Built for Stellar Hacks: Full Orbit (December 2026).
 
@@ -15,7 +15,7 @@ npm install
 npm run web
 ```
 
-Open <http://localhost:5178> and press **Crash-test it**. In about five seconds you see what a one-line "tidy-up" does to three people and three apps on Stellar testnet. Then scroll down, build your own copy, and try to force the bad code through.
+Open <http://localhost:5178> and press **Crash-test it**. In about five seconds you see what a one-line "tidy-up" does to three people and three apps on Stellar testnet. Then scroll down, build your own copy, and try to force the bad code through. Below that, the GitHub guard shows what is waiting in a project and who pressed for it.
 
 No internet? `npm run demo` replays a recorded mainnet run in the terminal.
 
@@ -29,9 +29,11 @@ A Stellar contract can replace its own code while it holds other people's money.
 
 The example shows how small the cause can be. The new version renames one storage key. It compiles, its tests pass, and the change looks tidy. After the upgrade, everybody's balance reads zero.
 
+**The code itself has the same problem one step earlier.** Whoever gets into one GitHub account can change it in the name of its owner. In 2018 somebody guessed the password of one administrator and added commands that delete files to Gentoo's projects on GitHub ([report](https://wiki.gentoo.org/wiki/Project:Infrastructure/Incident_Reports/2018-06-28_Github)).
+
 ## Who it is for
 
-Small teams that run an upgradeable vault, token or lending contract, and the people who sign or vote on its upgrades.
+Small teams that run an upgradeable vault, token or lending contract, and the people who sign or vote on its upgrades. The guard is for the owner of any public GitHub project.
 
 ## What it does
 
@@ -66,9 +68,42 @@ The gate is a contract that becomes the admin of your contract. It allows an upg
 
 ![The lock with three bolts. A witness refused the bad code.](docs/lock.jpg)
 
-### 3. The board
+### 3. The GitHub guard
 
-A [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao) makes its own key and signs only after somebody presses its button. Our firmware accepts three commands and nothing else. The page talks to it over USB, straight from Chrome or Edge. Without a board, the page uses a software stand-in. See [firmware/](firmware/README.md).
+The lock protects the contract. The guard protects the code that it is made from: nothing enters the main branch of a GitHub project until its owner presses **the same button**.
+
+![Two pull requests in front of a gate. The first gate is open, because the owner pressed the button. The second is closed.](docs/guard.jpg)
+
+1. Somebody opens a pull request. GitHub keeps it closed.
+2. The owner reads the change and presses the button. The board signs exactly this step: this project, from this version to that version.
+3. The signature goes into the **approval book**, a small contract on Stellar. Nobody can add a line without the board, and nobody can remove one.
+4. The guard, a single file in the project, finds the approval, checks the signature itself and opens the gate.
+
+| Somebody tries to | What happens |
+|---|---|
+| merge with a stolen account | GitHub refuses, because nobody pressed |
+| add a commit after the press | The gate closes again |
+| bring back an old version | That needs its own press |
+| press on another board | Stellar refuses the signature |
+| weaken the guard in a pull request | GitHub runs the guard from the main branch, and this change needs a press too |
+| switch the guard off with the owner's account | **This works.** But nobody can fake a press, so the page shows the change in red, and the lock on Stellar stays closed |
+
+<details><summary>Guard your own project</summary>
+
+Open the page, go to **GitHub guard**, type your project and follow the four steps. The project must be public, because the page reads GitHub without a login.
+
+A computer that publishes the project can ask before it starts:
+
+```bash
+npm run blast -- guard <owner/name> --book <address>
+```
+
+It exits with 1 when a change has no press. Give it the address of the approval book yourself, because a thief could change the one in the project.
+</details>
+
+### 4. The board
+
+A [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao) makes its own key and signs only after somebody presses its button. The lock and the guard use the same board. Our firmware accepts three commands and nothing else. The page talks to it over USB, straight from Chrome or Edge. Without a board, the page uses a software stand-in. See [firmware/](firmware/README.md).
 
 ## Proof
 
@@ -90,6 +125,14 @@ A [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao) makes its own key a
 | The vault behind it | [`CAWSJK…G7WQ`](https://stellar.expert/explorer/testnet/contract/CAWSJKDWYQB2O4IEIHY22HIMNGKJDJLUTREFUUSIORMBCOG3X6ZVG7WQ) |
 | Second witness, from the command line | [transaction](https://stellar.expert/explorer/testnet/tx/9aa96b936cbf01c3083358f189fba4986bc3d38927e2133376db1be0a27d6bae) |
 | The upgrade, after two witnesses and a signature | [transaction](https://stellar.expert/explorer/testnet/tx/f7f0249fca3f48d48cb73ab4738a86a86e7beac6793944834e1726d018eb52dc) |
+
+**The GitHub guard**, with `npm run guard-check`. It runs 12 checks, and nine of them try to cheat. The guard program, the approval book and testnet are real, and only GitHub is a stand-in, so nobody needs an account. One such run:
+
+| Step | On testnet |
+|---|---|
+| The approval book | [`CAPIDH…GSTG`](https://stellar.expert/explorer/testnet/contract/CAPIDHBRXDIY2IUQGUQ5VW7ACRV6TBT6R62AKFZVJP3PINC7QHSLGSTG) |
+| First press, for the guard itself | [transaction](https://stellar.expert/explorer/testnet/tx/1a5c652aacb236480711a06cd25525eb6c2e7f42c87e9bddfb2f91851ae19959) |
+| Press for one pull request | [transaction](https://stellar.expert/explorer/testnet/tx/19688198486b8db12e3f752473936fd6df94fa55582a6c2f7e46c16d64cff91a) |
 
 **On mainnet**, read-only, 26 December 2026, with `node scripts/survey.mjs` on 14 contracts that were upgraded this month:
 
@@ -143,13 +186,14 @@ It repeats exactly the calls of the proposal and signs only if nothing breaks. [
 ```text
 engine/     the crash test. No server and no Node-only code, so the page runs it in your browser
 lock/       proposals, witnesses, the board and the practice town (testnet only)
+guard/      the GitHub guard: the approval book, the file for the project and the rule for GitHub
 cli/        the stellar-blast command
 web/        the page
-contracts/  vault, app, gate, runner and practice, in Rust
+contracts/  vault, app, gate, approval book, runner and practice, in Rust
 firmware/   the approval firmware for the Dabao
 ```
 
-Good places to start reading: [engine/src/crash-test.ts](engine/src/crash-test.ts), [engine/src/judge.ts](engine/src/judge.ts) and [contracts/gate/src/lib.rs](contracts/gate/src/lib.rs).
+Good places to start reading: [engine/src/crash-test.ts](engine/src/crash-test.ts), [engine/src/judge.ts](engine/src/judge.ts), [contracts/gate/src/lib.rs](contracts/gate/src/lib.rs) and [guard/owner-button.mjs](guard/owner-button.mjs).
 
 | Stellar tool | What it does here |
 |---|---|
@@ -157,8 +201,9 @@ Good places to start reading: [engine/src/crash-test.ts](engine/src/crash-test.t
 | Diagnostic events | Show who called whom, and the errors that an app hides |
 | RPC `getEvents` and `getTransaction` | Find the real callers |
 | Contract spec inside the code | Finds functions, inputs and error names |
-| Soroban Rust SDK 30.0.0 and Stellar CLI 30.0.1 | The five contracts |
-| `ed25519_verify` in the contract | Checks the signature of the board |
+| RPC `getLedgerEntries` | Lets the guard read an approval straight from storage, without any library |
+| Soroban Rust SDK 30.0.0 and Stellar CLI 30.0.1 | The six contracts |
+| `ed25519_verify` in the lock and the approval book | Checks the signature of the board |
 | JavaScript SDK 17.4.0 | Everything the page and the command line send or read |
 | [Stellar Router](https://github.com/Creit-Tech/Stellar-Router-Contract) by Creit Tech | Several calls in one transaction on mainnet. Testnet uses our own small runner |
 | OpenZeppelin's `upgrade(hash, operator)` | The gate fits contracts that use this shape |
@@ -175,7 +220,8 @@ Good places to start reading: [engine/src/crash-test.ts](engine/src/crash-test.t
 
 ```bash
 npm run check        # types and tests, offline
-npm run live-check   # the whole product on testnet, about 90 seconds
+npm run live-check   # crash test and lock on testnet, about 90 seconds
+npm run guard-check  # the GitHub guard on testnet, about a minute
 ```
 
 Contracts: `cd contracts && cargo test`, or `scripts/build-contracts.ps1` to test and build.
@@ -189,6 +235,10 @@ Contracts: `cd contracts && cargo test`, or `scripts/build-contracts.ps1` to tes
 - The gate carries out the upgrade only, not the steps after it, such as `migrate`.
 - The Dabao has no screen, and its key is not encrypted. Somebody who takes the board can read it.
 - The board was tested with one Dabao, on one Windows PC.
+- The guard can't be stronger than GitHub. The owner can switch it off, and so can a thief with the owner's account. Somebody who may push branches to the project can also set a false green mark with a workflow of their own. But only the board can write into the approval book. The page and `stellar-blast guard` read that book, not GitHub's mark.
+- The guard covers the main branch, not tags and releases. It looks at the last eight changes, and it does not notice when the whole history is set back to an older version that was approved.
+- The board can't show which change it signs, so a virus on the owner's computer could ask for a press for another one. The page and Stellar show afterwards which gate has opened.
+- Testnet is wiped from time to time, and the approvals with it.
 - A pass covers only the calls that were tested. It does not replace an audit.
 - Stellar's public servers remember about seven days. A quieter app can be missed, and so can a call without any event.
 - Contracts with a delay before upgrades, and Protocol 28 fleets, are refused with a clear message.

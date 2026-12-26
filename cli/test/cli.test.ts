@@ -27,6 +27,9 @@ describe('stellar-blast (needs npm run build)', () => {
     [['witness', C], 3, 'the test plan'],
     [['witness', C, '--plan', 'missing.json'], 3, 'WITNESS_SECRET'],
     [[C, '--sabotage', '--plan', 'package.json'], 3, 'no test plan'],
+    [['guard', 'demo/shop'], 3, 'address of the approval book'],
+    [['guard', '--book', C], 3, 'the project'],
+    [['guard', 'shop', '--book', C], 3, 'owner/name'],
   ])('%j exits with %i', (args, code, text) => {
     const { status, stdout, stderr } = run(...args);
     expect(stdout + stderr).toContain(text);

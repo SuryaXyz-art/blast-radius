@@ -1,10 +1,11 @@
 // Puts the contracts on testnet and writes their addresses into the code.
-//   npm run build && node scripts/deploy-testnet.mjs
+//   npm run build && node scripts/deploy-testnet.mjs            new addresses for everything
+//   npm run build && node scripts/deploy-testnet.mjs --codes    only uploads new code, the addresses stay
 // Keys are made here and saved in .keys/, which never goes into the repository.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Address, Asset, hash, Keypair, Operation, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { TESTNET } from '../engine/dist/index.js';
-import { fund, hex, Sender } from '../lock/dist/index.js';
+import { DEPLOYED, fund, hex, Sender } from '../lock/dist/index.js';
 
 const root = new URL('../', import.meta.url);
 const file = (path) => new URL(path, root);
@@ -24,7 +25,7 @@ console.log(`Deployer ${deployer.publicKey()}`);
 const codes = {};
 for (const [name, path] of Object.entries({
   gate: 'blast_gate', vault: 'blast_vault', vaultGood: 'blast_vault_v2_good', vaultBad: 'blast_vault_v2_bad', app: 'blast_app',
-  practice: 'blast_practice', runner: 'blast_runner',
+  practice: 'blast_practice', runner: 'blast_runner', book: 'blast_book',
 })) {
   const wasm = await readFile(file(`contracts/wasm/${path}.wasm`));
   codes[name] = hex(hash(wasm));
@@ -47,16 +48,17 @@ async function deploy(name, args) {
   return id;
 }
 
+const onlyCodes = process.argv.includes('--codes');
 const xlm = Asset.native().contractId(TESTNET.passphrase);
-const runner = await deploy('runner', []);
-const practice = await deploy('practice', [xdr.ScVal.scvMap(
+const runner = onlyCodes ? DEPLOYED.runner : await deploy('runner', []);
+const practice = onlyCodes ? DEPLOYED.practice : await deploy('practice', [xdr.ScVal.scvMap(
   [['app', bytes(codes.app)], ['gate', bytes(codes.gate)], ['token', new Address(xlm).toScVal()], ['vault', bytes(codes.vault)]]
     .map(([key, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val })),
 )]);
 
-const { gate, vault, vaultGood, vaultBad, app } = codes;
+const { gate, vault, vaultGood, vaultBad, app, book } = codes;
 await writeFile(file('lock/src/testnet.ts'), `/** Written by scripts/deploy-testnet.mjs. */
-export const DEPLOYED = ${JSON.stringify({ runner, practice, codes: { gate, vault, vaultGood, vaultBad, app } }, null, 2).replace(/"(\w+)":/g, '$1:').replaceAll('"', "'")};
+export const DEPLOYED = ${JSON.stringify({ runner, practice, codes: { gate, vault, vaultGood, vaultBad, app, book } }, null, 2).replace(/"(\w+)":/g, '$1:').replaceAll('"', "'")};
 `);
 const networks = file('engine/src/networks.ts');
 const text = await readFile(networks, 'utf8');

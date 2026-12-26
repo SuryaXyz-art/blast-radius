@@ -6,6 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import { Gate, Sender } from '@blast-radius/lock';
 import { BlastError, crashTest, hashPlan, NETWORKS, replay, TESTNET, type CrashTestOptions, type CustomCall, type PlannedCall, type Recording, type Report } from '@blast-radius/engine';
+import { guard } from './guard.js';
 import { painter, printReport, type Paint } from './print.js';
 
 const HELP = `
@@ -16,6 +17,8 @@ Blast Radius: crash-test a Stellar contract upgrade on live data. Nothing is eve
   stellar-blast <contract> --sabotage         test broken code, to see the alarm work
   stellar-blast --demo                        replay a recorded run, no internet needed
   stellar-blast witness <gate> --plan <file>  be a witness for an approval lock (testnet)
+  stellar-blast guard <owner/name> --book <address>
+                                              did the owner press for every change on GitHub?
 
 Options
   --network <name>       mainnet (default) or testnet
@@ -27,11 +30,14 @@ Options
   --rpc <url>            your own server (repeat for more)
   --json <file>          save the full report
   --all                  list every test
+  --book <address>       the approval book of the owner's board
+  --commit <sha>         check this commit, not the newest one
   --help
 
 A witness signs with the key in the WITNESS_SECRET environment variable, and only when nothing breaks.
+"guard" uses GITHUB_TOKEN if there is one, because GitHub answers only 60 questions per hour without it.
 
-Exit code: 0 holds, 1 breaks, 2 needs a person or no verdict, 3 could not run.
+Exit code: 0 holds, 1 breaks, 2 needs a person or no verdict, 3 could not run. For "guard": 0 approved, 1 not approved.
 `;
 
 const EXIT: Record<Report['outcome'], number> = { holds: 0, breaks: 1, review: 2, 'no-verdict': 2 };
@@ -111,7 +117,7 @@ async function main(argv: string[]): Promise<number> {
       code: { type: 'string' }, wasm: { type: 'string' }, sabotage: { type: 'boolean' }, demo: { type: 'boolean' },
       network: { type: 'string', default: 'mainnet' }, tests: { type: 'string' }, plan: { type: 'string' }, operator: { type: 'string' },
       'upgrade-fn': { type: 'string' }, runner: { type: 'string' }, rpc: { type: 'string', multiple: true },
-      json: { type: 'string' }, all: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      book: { type: 'string' }, commit: { type: 'string' }, json: { type: 'string' }, all: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
   if (values.help || argv.length === 0) {
@@ -122,6 +128,7 @@ async function main(argv: string[]): Promise<number> {
   if (values.demo) return demo(paint, values.all ?? false);
 
   if (positionals[0] === 'witness') return witness(positionals[1], values.plan, paint);
+  if (positionals[0] === 'guard') return guard(positionals[1], values.book, values.commit, paint);
 
   const [contract, ...extra] = positionals;
   if (!contract || extra.length > 0) throw new BlastError('BAD_INPUT', 'Give exactly one contract address.', 'See --help.');

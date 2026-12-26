@@ -5,7 +5,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const FLOOR = 372;
 const VAULT = { x: 470, w: 170 };
 
-function s(tag: string, attributes: Record<string, string | number> = {}, ...children: (Node | string)[]): SVGElement {
+export function s(tag: string, attributes: Record<string, string | number> = {}, ...children: (Node | string)[]): SVGElement {
   const node = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, String(v));
   node.append(...children);

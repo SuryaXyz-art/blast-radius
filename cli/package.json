@@ -5,5 +5,5 @@
   "type": "module",
   "license": "MIT",
   "bin": { "stellar-blast": "./dist/main.js" },
-  "dependencies": { "@blast-radius/engine": "0.1.0", "@blast-radius/lock": "0.1.0", "@stellar/stellar-sdk": "17.4.0" }
+  "dependencies": { "@blast-radius/engine": "0.1.0", "@blast-radius/guard": "0.1.0", "@blast-radius/lock": "0.1.0", "@stellar/stellar-sdk": "17.4.0" }
 }

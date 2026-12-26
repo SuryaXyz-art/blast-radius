@@ -6,7 +6,7 @@ import {
 } from '@blast-radius/lock';
 import { el, explain } from './dom.js';
 import type { Lab } from './lab.js';
-import { canUseBoard, DabaoBoard, type Moment } from './serial-board.js';
+import { canUseBoard, DabaoBoard, PRESS, type Moment } from './serial-board.js';
 import { CODE_NAME, type CodeName } from './words.js';
 
 const STEPS: Record<TownStep, string> = {
@@ -89,9 +89,7 @@ export class LockRoom {
   }
 
   private guide(moment: Moment): void {
-    this.busy = moment === 'press'
-      ? 'Press the PROG button on the Dabao now, for about half a second. You have one minute.'
-      : 'The button cut the USB link for a moment, which is normal. Finding the board again… If this takes longer than ten seconds, press PROG once more.';
+    this.busy = PRESS[moment];
     this.draw();
   }
 

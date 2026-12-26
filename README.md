@@ -15,7 +15,7 @@ npm install
 npm run web
 ```
 
-Open <http://localhost:5178> and press **Crash-test it**. In about five seconds you see what a one-line "tidy-up" does to three people and three apps on Stellar testnet. Then scroll down, build your own copy, and try to force the bad code through. Below that, the GitHub guard shows what is waiting in a project and who pressed for it.
+Open <http://localhost:5178> and press **Crash-test it**. In about five seconds you see what a one-line "tidy-up" does to three people and three apps on Stellar testnet. Then scroll down, build your own copy, and try to force the bad code through. Below that, two people want to change the code of a small shop. Approve one of them with the button, and then be the thief.
 
 No internet? `npm run demo` replays a recorded mainnet run in the terminal.
 
@@ -72,12 +72,14 @@ The gate is a contract that becomes the admin of your contract. It allows an upg
 
 The lock protects the contract. The guard protects the code that it is made from: nothing enters the main branch of a GitHub project until its owner presses **the same button**.
 
-![Two pull requests, each in front of its own gate. One gate is open, because the owner pressed the button. The other is closed, and two warnings say what to look at.](docs/guard.jpg)
+![Two pull requests, each in front of its own gate. One gate is open, because the owner pressed the button. A thief with the password tries to merge the other one and is refused.](docs/guard.jpg)
 
 1. Somebody opens a pull request. GitHub keeps it closed.
 2. The owner reads the change and presses the button. The board signs exactly this step: this project, from this version to that version.
 3. The signature goes into the **approval book**, a small contract on Stellar. Nobody can add a line without the board, and nobody can remove one.
 4. The guard, a single file in the project, finds the approval, checks the signature itself and opens the gate.
+
+The page has a small shop to try this without a GitHub account. The page plays GitHub there, but the signatures and the approval book are real. It works with a drawn board or with a real Dabao.
 
 | Somebody tries to | What happens |
 |---|---|
@@ -90,7 +92,7 @@ The lock protects the contract. The guard protects the code that it is made from
 
 <details><summary>Guard your own project</summary>
 
-Open the page, go to **GitHub guard**, type your project and follow the four steps. The project must be public, because the page reads GitHub without a login.
+On the page, go to **GitHub guard**, open **Guard a real GitHub project instead**, type your project and follow the four steps. The project must be public, because the page reads GitHub without a login.
 
 A computer that publishes the project can ask before it starts:
 

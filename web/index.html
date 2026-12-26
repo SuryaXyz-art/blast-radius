@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Blast Radius: crash-test a Stellar contract upgrade</title>
-  <meta name="description" content="See what new contract code breaks, and which other apps break with it, before anyone approves it.">
+  <meta name="description" content="See what new contract code breaks, and which other apps break with it, before anyone approves it. And let no change into your GitHub project without a press on a real button.">
   <meta name="theme-color" content="#ffd500">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Ccircle r='11' fill='%23ffd500' stroke='%23111' stroke-width='2'/%3E%3Cpath d='M0 0V-11A11 11 0 0 1 11 0ZM0 0V11A11 11 0 0 1-11 0Z' fill='%23111'/%3E%3C/svg%3E">
 </head>
@@ -76,13 +76,17 @@
       <div class="guard-head">
         <h2 id="guard-title">Nothing gets merged without the button.</h2>
         <p>Somebody who steals your GitHub account can accept any change. But they can't press a button on your desk.
-          The board that guards your contract also holds back every pull request until you press.</p>
+          Try it: this small shop is yours, and two people want to change its code. Read what they want, and press only for what you like.</p>
       </div>
-      <form id="guard-form">
-        <label>Your GitHub project <input name="project" required spellcheck="false" autocomplete="off" placeholder="owner/name"></label>
-        <button class="go dark" type="submit">Show what is waiting</button>
-      </form>
-      <div id="guard-room"></div>
+      <div id="practice-room"></div>
+      <details class="real" id="real">
+        <summary>Guard a real GitHub project instead</summary>
+        <form id="guard-form">
+          <label>Your GitHub project <input name="project" required spellcheck="false" autocomplete="off" placeholder="owner/name"></label>
+          <button class="go dark" type="submit">Show what is waiting</button>
+        </form>
+        <div id="guard-room"></div>
+      </details>
     </section>
 
     <section class="how" id="how" aria-labelledby="how-title">

@@ -7,10 +7,12 @@ import './guard.css';
 import { NETWORKS, TESTNET, type PlannedCall } from '@blast-radius/engine';
 import { DEPLOYED, type Town } from '@blast-radius/lock';
 import demo from './demo-town.json';
+import { Desk } from './desk.js';
 import { $ } from './dom.js';
 import { GuardRoom } from './guard-room.js';
 import { Lab, type Job } from './lab.js';
 import { LockRoom } from './lock-room.js';
+import { PracticeRoom } from './practice-room.js';
 import { CODE_NAME, type CodeName } from './words.js';
 
 const lab = new Lab();
@@ -66,7 +68,9 @@ $<HTMLFormElement>('#own-form').addEventListener('submit', (event) => {
 
 new LockRoom($<HTMLElement>('#lock-room'), lab);
 
-const guard = new GuardRoom($<HTMLElement>('#guard-room'));
+const desk = new Desk();
+new PracticeRoom($<HTMLElement>('#practice-room'), desk);
+const guard = new GuardRoom($<HTMLElement>('#guard-room'), desk);
 $<HTMLFormElement>('#guard-form').addEventListener('submit', (event) => {
   event.preventDefault();
   guard.show(String(new FormData(event.target as HTMLFormElement).get('project')));

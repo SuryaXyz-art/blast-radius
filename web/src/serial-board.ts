@@ -64,7 +64,8 @@ export class DabaoBoard implements Board {
   /** Must be called from a click: the browser then asks which device to use. */
   static async connect(tell: (moment: Moment) => void): Promise<DabaoBoard> {
     if (!serial) throw new Error('This browser can not talk to USB boards. Use Chrome or Edge on a computer.');
-    const port = await serial.requestPort();
+    const port = await serial.requestPort()
+      .catch(() => { throw new Error('You did not choose a board. If it is not in the list, unplug it and try another USB cable.'); });
     const answer = await talk(port, protocol.askKey, (a) => a.kind === 'key' || a.kind === 'error', 6000)
       .catch((error: Error) => { throw new Error(`No answer from the board. Does it run our firmware? (${error.message})`); });
     if (answer.kind !== 'key') throw new Error(`The board refused: ${answer.kind === 'error' ? answer.reason : 'no key'}.`);

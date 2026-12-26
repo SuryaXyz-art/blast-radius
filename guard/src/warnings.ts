@@ -10,6 +10,7 @@ export function warnings(files: FileChange[]): string[] {
     [paths.includes(GUARD_PATH), 'It changes the guard itself.'],
     [paths.some((path) => path.startsWith('.github/') && path !== GUARD_PATH), "It changes what GitHub's computers do."],
     [paths.some((path) => OUTSIDE_CODE.test(path)), 'It changes which outside code the project uses.'],
+    [paths.some((path) => /(^|\/)\.gitattributes$/.test(path)), 'It changes which files GitHub hides from readers.'],
     [files.some((file) => file.unreadable), "It has files that GitHub can't show as text."],
     [files.length >= 300, 'It changes more files than GitHub lists.'],
   ];

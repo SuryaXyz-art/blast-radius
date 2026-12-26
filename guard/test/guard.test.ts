@@ -76,6 +76,7 @@ describe('warnings', () => {
     expect(warnings([file('old.yml', { oldPath: GUARD_PATH })])).toEqual(['It changes the guard itself.']);
     expect(warnings([file('.github/workflows/release.yml')])).toEqual(["It changes what GitHub's computers do."]);
     expect(warnings([file('web/package-lock.json')])).toEqual(['It changes which outside code the project uses.']);
+    expect(warnings([file('web/.gitattributes')])).toEqual(['It changes which files GitHub hides from readers.']);
     expect(warnings([file('logo.png', { unreadable: true })])).toEqual(["It has files that GitHub can't show as text."]);
   });
 });

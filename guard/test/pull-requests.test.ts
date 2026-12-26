@@ -16,6 +16,12 @@ describe.concurrent('a pull request', () => {
     expect(() => scene.github.merge(pull)).not.toThrow();
   });
 
+  test('without any difference needs no press, and the mark does not claim one', async ({ scene }) => {
+    const pull = scene.github.openPull('nothing', 'Nothing new', 'mia', {});
+    await scene.look(pull);
+    expect(scene.github.status(pull)).toMatchObject({ state: 'success', description: 'No file is different, so this needs no press.' });
+  });
+
   test('needs a new press after every later change', async ({ scene }) => {
     const pull = scene.github.openPull('typo', 'Fix a typo', 'mia', { 'README.md': 'A small shop\n' });
     scene.press('main', 'typo');

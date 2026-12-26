@@ -64,7 +64,6 @@ project.writeBigUInt64BE(BigInt(env.GITHUB_REPOSITORY_ID));
 
 /** Did the board sign exactly this step, from one version of the project to the next? */
 async function pressed(from, to) {
-  if (from === to) return true; // not a single file is different
   const signed = sha256(Buffer.from('blast_radius_github_v1'), sha256(Buffer.from(NETWORK)), book, project, Buffer.from(from, 'hex'), Buffer.from(to, 'hex'));
   // The place of this approval in Stellar's storage: contract data (6) of a contract (1), under the key
   // [ "Step", signed bytes ] (a list is 16, a word 15, bytes 13), kept for good (1).
@@ -80,6 +79,10 @@ async function pressed(from, to) {
 
 /** Asks Stellar until the owner has pressed or the time is over, and keeps the mark on the commit true. */
 async function wait(commit, from, to, seconds, state, text) {
+  if (from === to) {
+    await mark(commit, 'success', 'No file is different, so this needs no press.');
+    return true;
+  }
   for (const end = Date.now() + seconds * 1000; ; await pause(6)) {
     const answer = await pressed(from, to).catch(() => null);
     if (answer) {

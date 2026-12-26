@@ -72,7 +72,7 @@ The gate is a contract that becomes the admin of your contract. It allows an upg
 
 The lock protects the contract. The guard protects the code that it is made from: nothing enters the main branch of a GitHub project until its owner presses **the same button**.
 
-![Two pull requests in front of a gate. The first gate is open, because the owner pressed the button. The second is closed.](docs/guard.jpg)
+![Two pull requests, each in front of its own gate. One gate is open, because the owner pressed the button. The other is closed, and two warnings say what to look at.](docs/guard.jpg)
 
 1. Somebody opens a pull request. GitHub keeps it closed.
 2. The owner reads the change and presses the button. The board signs exactly this step: this project, from this version to that version.
@@ -238,7 +238,8 @@ Contracts: `cd contracts && cargo test`, or `scripts/build-contracts.ps1` to tes
 - The guard can't be stronger than GitHub. The owner can switch it off, and so can a thief with the owner's account. Somebody who may push branches to the project can also set a false green mark with a workflow of their own. But only the board can write into the approval book. The page and `stellar-blast guard` read that book, not GitHub's mark.
 - The guard covers the main branch, not tags and releases. It looks at the last eight changes, and it does not notice when the whole history is set back to an older version that was approved.
 - The board can't show which change it signs, so a virus on the owner's computer could ask for a press for another one. The page and Stellar show afterwards which gate has opened.
-- Testnet is wiped from time to time, and the approvals with it.
+- The page is hosted on GitHub too, so a thief with that account could change it. For a real project, press from a copy of the page on your own computer.
+- An approval names a version by Git's own fingerprint, which is SHA-1. It stays on Stellar for about 180 days unless somebody renews it. Testnet is also wiped from time to time.
 - A pass covers only the calls that were tested. It does not replace an audit.
 - Stellar's public servers remember about seven days. A quieter app can be missed, and so can a call without any event.
 - Contracts with a delay before upgrades, and Protocol 28 fleets, are refused with a clear message.

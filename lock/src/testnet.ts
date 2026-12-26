@@ -1,0 +1,12 @@
+/** Written by scripts/deploy-testnet.mjs. */
+export const DEPLOYED = {
+  runner: 'CBEZWINPITMWHWBZEP42W7W44EXT6YNPM3JVN2SQOVWXH35U2JL2OM3L',
+  practice: 'CDCJ4QYCZRF452COR7XV4ONIPBGSYQNBFC3JQ7IIMZJCVBPHP3QTCIJR',
+  codes: {
+    gate: '63dbb3aa1db26a401d5c52172af9d57c0518236c3658325d12f89a76e9aa6511',
+    vault: '5cdd44bead5052056409750b51c6d3c2b76b1b272d690fe94d6cbfa8878ac3ed',
+    vaultGood: 'b9cf4aa591dfcc0f10670c409538c3e1bbb042d134500c1c9b99c40c66e72933',
+    vaultBad: '1301121f3fba456741156547eea11ac74052634cb2390feda852ca0b6bcf3cf3',
+    app: '8811aca90c5ca7201fcb2b4d98a5e32ec62c8c57de18e2d6646c741fa02f3c4f'
+  }
+};

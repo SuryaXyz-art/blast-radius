@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.patch -text
+*.uf2 binary
+*.wasm binary
+*.gz binary
+*.jpg binary

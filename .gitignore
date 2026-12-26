@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+reports/
+
+# Private notes: plans and judge preparation
+planning/
+contracts/target/
+.keys/
+
+# Written by the Rust tests
+test_snapshots/

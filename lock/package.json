@@ -1,0 +1,12 @@
+{
+  "name": "@blast-radius/lock",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "dependencies": {
+    "@blast-radius/engine": "0.1.0",
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}

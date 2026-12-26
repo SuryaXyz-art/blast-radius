@@ -1,0 +1,36 @@
+{
+  "name": "blast-radius",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Crash-test a Stellar contract upgrade on live data before anyone approves it.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "engine",
+    "lock",
+    "cli",
+    "web"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "test": "vitest run",
+    "typecheck": "tsc -b && tsc -p engine/test && tsc --noEmit -p web",
+    "check": "npm run typecheck && npm test",
+    "blast": "node cli/dist/main.js",
+    "demo": "npm run --silent build && node cli/dist/main.js --demo",
+    "live-check": "npm run --silent build && node scripts/live-check.mjs",
+    "web": "npm run --silent build && npm run dev -w web",
+    "build:web": "npm run --silent build && npm run build -w web"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "axios": "1.23.0"
+  }
+}

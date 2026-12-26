@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "noEmit": true, "composite": false, "types": ["node"], "rootDir": "../..", "allowImportingTsExtensions": false },
+  "include": [".", "../../cli/test", "../../lock/test"]
+}

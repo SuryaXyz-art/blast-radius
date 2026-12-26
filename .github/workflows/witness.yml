@@ -1,0 +1,28 @@
+# The second witness, on a computer that the team does not control.
+# Needs a secret named WITNESS_SECRET with the key of one witness, and the test plan as a file in this repository.
+name: Witness
+on:
+  workflow_dispatch:
+    inputs:
+      gate:
+        description: Address of the approval lock
+        required: true
+      plan:
+        description: Path of the report or test plan
+        required: true
+permissions:
+  contents: read
+jobs:
+  witness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: node cli/dist/main.js witness "$GATE" --plan "$PLAN"
+        env:
+          GATE: ${{ inputs.gate }}
+          PLAN: ${{ inputs.plan }}
+          WITNESS_SECRET: ${{ secrets.WITNESS_SECRET }}

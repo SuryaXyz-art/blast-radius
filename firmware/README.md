@@ -1,0 +1,48 @@
+# The approval board
+
+Firmware for the [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao). It signs one 32-byte message, and only after somebody presses the button.
+
+| File | What it is |
+|---|---|
+| `approver.uf2` | Ready to copy to the board |
+| `approver.rs` | The approval code, to read |
+| `approver.patch` | All changes to xous-core at commit `96ea02190b47568068e36793f96078f8274b035a` |
+| `check.py` | Looks inside a `.uf2` file and refuses a wrong one |
+
+## Put it on the board
+
+**This replaces the program that is on the board now.**
+
+1. Unplug the board. Hold **PROG**, the button nearest the USB port, while you plug it in. A drive named **BAOCHIP** appears.
+2. Copy `approver.uf2` to that drive and wait until the copy ends.
+3. Press **PROG** once. The drive disappears and a serial port appears.
+4. Open the page in Chrome or Edge, choose **Build it with a real Dabao board**, and pick the board from the list.
+
+## What it says
+
+| You send | It answers |
+|---|---|
+| `br-key` | `BR\|KEY\|` and its public key. The first time, it makes a new key from its random generator |
+| `br-approve <64 hex>` | `BR\|TOUCH\|`, waits 30 seconds for the button, then `BR\|SIG\|` and the signature |
+| `br-result <64 hex>` | The last signature again, if it was for this message |
+| anything else | `BR\|ERR\|unknown command` |
+
+On this board the button also resets the USB port. The computer can lose the board for a moment, so the page finds it again and asks for the result.
+
+## What it does and does not protect
+
+- The key is made on the board and no command shows it. The standard command line of xous-core can read all memory, so this build leaves it out.
+- The key is stored without encryption. Somebody who takes the board and loads other firmware can read it.
+- There is no screen, so the board can't show what you approve. That is why the lock asks for two witnesses first.
+
+## Build it yourself
+
+```bash
+git clone https://github.com/betrusted-io/xous-core && cd xous-core
+git checkout 96ea02190b47568068e36793f96078f8274b035a
+git apply --ignore-whitespace ../firmware/approver.patch
+cargo xtask bao1x-baremetal-dabao --loader-feature approval-board
+python ../firmware/check.py target/riscv32imac-unknown-none-elf/release/baremetal.uf2
+```
+
+Use `--loader-feature`, not `--feature`: with the wrong one the build ends well but leaves the approval code out. `check.py` notices that.

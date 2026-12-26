@@ -1,0 +1,31 @@
+type Child = Node | string | null | false | undefined;
+type Props = { class?: string; onclick?: () => void; [attribute: string]: unknown };
+
+/** Makes an element. Text always goes in as text, so names from a contract can never run as code. */
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(props)) {
+    if (value === undefined || value === false || value === null) continue;
+    if (name === 'onclick') node.addEventListener('click', value as () => void);
+    else node.setAttribute(name, value === true ? '' : String(value));
+  }
+  node.append(...children.filter((c): c is Node | string => c !== null && c !== false && c !== undefined));
+  return node;
+}
+
+export const $ = <T extends Element>(selector: string): T => {
+  const found = document.querySelector<T>(selector);
+  if (!found) throw new Error(`The page has no ${selector}`);
+  return found;
+};
+
+export const short = (id: string) => (id.length > 14 ? `${id.slice(0, 5)}…${id.slice(-4)}` : id);
+
+/** One sentence that a person can act on. */
+export function explain(error: unknown): string {
+  if (error instanceof Error) {
+    const hint = (error as { hint?: string }).hint;
+    return hint ? `${error.message} ${hint}` : error.message;
+  }
+  return String(error);
+}

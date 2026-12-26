@@ -1,3 +1,5 @@
+import { BlastError } from '@blast-radius/engine';
+
 type Child = Node | string | null | false | undefined;
 type Props = { class?: string; onclick?: () => void; [attribute: string]: unknown };
 
@@ -23,6 +25,7 @@ export const short = (id: string) => (id.length > 14 ? `${id.slice(0, 5)}…${id
 
 /** One sentence that a person can act on. */
 export function explain(error: unknown): string {
+  if (error instanceof BlastError && error.code === 'NETWORK') return 'Stellar did not answer. Check your internet, wait a minute and try again.';
   if (error instanceof Error) {
     const hint = (error as { hint?: string }).hint;
     return hint ? `${error.message} ${hint}` : error.message;

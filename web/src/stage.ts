@@ -74,6 +74,7 @@ export class Stage {
   setApps(apps: { id: string; label: string }[], vaultLabel = 'Vault'): void {
     this.apps.clear();
     this.vault.querySelector('.name')!.textContent = vaultLabel;
+    this.vault.classList.toggle('long', vaultLabel.length > 8);
     for (const app of apps) this.apps.set(app.id, { node: dummy(0, app.label), cable: s('path'), label: app.label });
     this.place();
   }
@@ -118,7 +119,8 @@ export class Stage {
     const app = this.apps.get(id);
     if (!app) return;
     app.node.dataset['state'] = app.cable.dataset['state'] = verdict ?? 'idle';
-    app.node.querySelector('.state')!.textContent = verdict ? `${VERDICT[verdict].sign} ${VERDICT[verdict].word}` : '';
+    app.node.querySelector('.state')!.replaceChildren(...(verdict
+      ? [VERDICT[verdict].sign, s('tspan', { class: 'word' }, ` ${VERDICT[verdict].word}`)] : []));
   }
 
   /** The hit. The rings only spread when something really breaks. */

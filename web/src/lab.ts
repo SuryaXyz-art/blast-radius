@@ -2,7 +2,7 @@ import { BlastError, crashTest, RpcGateway, type NetworkConfig, type PlannedCall
 import type { Town } from '@blast-radius/lock';
 import { $, el, explain, short } from './dom.js';
 import { Stage } from './stage.js';
-import { headline, Names, VERDICT } from './words.js';
+import { details, headline, Names, VERDICT, type Tested } from './words.js';
 
 const ORDER: Verdict[] = ['breaks', 'hidden-break', 'changed', 'holds', 'cant-tell', 'not-affected'];
 const worse = (a: Verdict | undefined, b: Verdict) => (a === undefined || ORDER.indexOf(b) < ORDER.indexOf(a) ? b : a);
@@ -14,6 +14,8 @@ export interface Job {
   newCode: string;
   town?: Town;
   plan?: PlannedCall[];
+  /** What people call the new code. "The new code" when it has no name. */
+  name?: string;
 }
 
 const gateways = new Map<string, RpcGateway>();
@@ -30,18 +32,41 @@ export function gatewayFor(network: NetworkConfig): RpcGateway {
 export class Lab {
   readonly stage = new Stage($<SVGSVGElement>('#scene'));
   private readonly readout = $<HTMLElement>('#readout');
-  private busy = false;
+  private readonly result = $<HTMLElement>('#result');
+  private last: Promise<unknown> = Promise.resolve();
+  private focus: HTMLElement | null = null;
 
   showTown(town: Town): void {
     this.stage.setApps([{ id: town.shop, label: 'Shop' }, { id: town.club, label: 'Club' }, { id: town.lender, label: 'Lender' }]);
   }
 
-  /** Returns null when another test is still running or this one could not run. */
-  async run(job: Job): Promise<Report | null> {
-    if (this.busy) return null;
-    this.busy = true;
-    document.body.dataset['testing'] = 'yes';
-    $<HTMLElement>('#result').hidden = true;
+  /** Takes the old result away, so that it can't be mistaken for an answer about another version. */
+  clear(town: Town, message: string): void {
+    this.result.hidden = true;
+    this.showTown(town);
+    this.stage.reset();
+    this.readout.textContent = message;
+  }
+
+  /** Runs one test at a time. A second one waits for its turn. Returns null when the test could not run. */
+  run(job: Job): Promise<Report | null> {
+    this.hold(true);
+    const turn = this.last.then(() => this.test(job));
+    this.last = turn;
+    return turn.finally(() => { if (this.last === turn) this.hold(false); });
+  }
+
+  /** Nobody can choose another version while one is being tested. */
+  private hold(testing: boolean): void {
+    const focus = document.activeElement as HTMLElement | null;
+    document.body.toggleAttribute('data-testing', testing);
+    for (const part of document.querySelectorAll<HTMLFieldSetElement | HTMLButtonElement>('[data-waits]')) part.disabled = testing;
+    if (testing) this.focus = focus;
+    else if (document.activeElement === document.body) this.focus?.focus({ preventScroll: true });
+  }
+
+  private async test(job: Job): Promise<Report | null> {
+    this.result.hidden = true;
     if (job.town) this.showTown(job.town);
     else this.stage.setApps([], short(job.contract));
     this.stage.reset();
@@ -57,7 +82,7 @@ export class Lab {
           ...job, gateway: gatewayFor(job.network),
           onProgress: (p) => {
             if (p.stage === 'finding-callers') this.readout.textContent = 'Reading who used this contract in the last seven days…';
-            if (p.stage === 'testing') this.readout.textContent = p.transactions ? `Testing calls from ${p.transactions} real transactions…` : 'Repeating the calls of the plan…';
+            if (p.stage === 'testing') this.readout.textContent = p.transactions ? `Testing calls from ${p.transactions} real transactions…` : 'Trying every call with the new code…';
             if (p.stage !== 'result') return;
             this.readout.textContent = `${++done} ${done === 1 ? 'call' : 'calls'} tested, ${seconds()} s`;
             const { contract, via, verdict } = p.result;
@@ -74,26 +99,24 @@ export class Lab {
       this.stage.finish(broken);
       for (const [id, verdict] of states) this.stage.setState(id, verdict);
       this.readout.textContent = `${report.tests.length} calls, each run four times, in ${seconds()} s. Nothing was changed.`;
-      this.show(report, new Names(job.town ?? null, report.tests));
+      const sabotage = job.newCode === 'sabotage';
+      this.show(report, new Names(job.town ?? null, report.tests), {
+        code: job.name ?? 'the new code', place: job.town ? 'the vault' : 'this contract', sabotage,
+      });
       return report;
     } catch (error) {
       this.stage.reset();
       this.readout.textContent = explain(error);
       if (!(error instanceof BlastError)) console.error(error);
       return null;
-    } finally {
-      this.busy = false;
-      delete document.body.dataset['testing'];
     }
   }
 
-  private show(report: Report, names: Names): void {
-    const section = $<HTMLElement>('#result');
-    section.hidden = false;
-    section.dataset['outcome'] = report.outcome;
-    $('#verdict').textContent = headline(report);
-    const notes = report.notes.filter((n) => !n.startsWith('Simulated on public data') || report.network === 'mainnet');
-    $('#verdict-more').textContent = [report.summary, ...notes].join(' ');
+  private show(report: Report, names: Names, tested: Tested): void {
+    this.result.hidden = false;
+    this.result.dataset['outcome'] = tested.sabotage && report.outcome === 'breaks' ? 'alarm' : report.outcome;
+    $('#verdict').textContent = headline(report, tested);
+    $('#verdict-more').textContent = details(report, tested);
     const tests = [...report.tests].sort((a, b) => ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict));
     $('#tests').replaceChildren(...tests.map((t) => el('li', { 'data-state': t.verdict },
       el('span', { class: 'sign' }, `${VERDICT[t.verdict].sign} ${VERDICT[t.verdict].word}`),

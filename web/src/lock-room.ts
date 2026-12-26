@@ -7,9 +7,8 @@ import {
 import { el, explain } from './dom.js';
 import type { Lab } from './lab.js';
 import { canUseBoard, DabaoBoard, type Moment } from './serial-board.js';
+import { CODE_NAME, type CodeName } from './words.js';
 
-type CodeName = 'vaultBad' | 'vaultGood';
-const LABEL: Record<CodeName, string> = { vaultBad: 'the tidy-up', vaultGood: 'the new feature' };
 const STEPS: Record<TownStep, string> = {
   money: 'Play money arrived', people: 'Six people have accounts', contracts: 'Lock, vault and three apps are live',
   deposits: 'Three people saved money', shopping: 'All three apps were used',
@@ -99,13 +98,13 @@ export class LockRoom {
   private propose(room: Room, code: CodeName): void {
     void this.act('Making the list of tests and opening the proposal…', async () => {
       if (!room.plan) {
-        const report = await this.lab.run({ network: TESTNET, contract: room.town.vault, newCode: DEPLOYED.codes[code], town: room.town });
+        const report = await this.lab.run({ network: TESTNET, contract: room.town.vault, newCode: DEPLOYED.codes[code], town: room.town, name: CODE_NAME[code] });
         if (!report) throw new Error('The crash test could not run. Try again.');
         room.plan = report.plan;
       }
       const opened = await this.gate(room).propose(room.people.owner, room.town.vault, DEPLOYED.codes[code], hashPlan(room.plan));
       room.code = code;
-      this.done(`Proposal ${opened.id} is open: change the vault to ${LABEL[code]}`, opened);
+      this.done(`Proposal ${opened.id} is open: change the vault to ${CODE_NAME[code]}`, opened);
     });
   }
 
@@ -113,7 +112,7 @@ export class LockRoom {
     void this.act(`Witness ${which} repeats every test…`, async () => {
       const proposal = await this.mustBeOpen(room);
       const report = await this.lab.run({
-        network: TESTNET, contract: room.town.vault, newCode: proposal.codeHash, town: room.town, ...(room.plan ? { plan: room.plan } : {}),
+        network: TESTNET, contract: room.town.vault, newCode: proposal.codeHash, town: room.town, name: CODE_NAME[room.code], ...(room.plan ? { plan: room.plan } : {}),
       });
       if (!report) throw new Error('The crash test could not run. Try again.');
       const receipt = await this.gate(room).witness(which === 1 ? room.people.witnessA : room.people.witnessB, proposal, report);
@@ -137,7 +136,7 @@ export class LockRoom {
       const id = room.proposal?.id ?? room.finished ?? 1;
       const receipt = await this.gate(room).execute(room.people.owner, id);
       room.finished = id;
-      this.done(`The vault now runs ${LABEL[room.code]}`, receipt);
+      this.done(`The vault now runs ${CODE_NAME[room.code]}`, receipt);
     });
   }
 
@@ -193,7 +192,7 @@ export class LockRoom {
     const opened = !p && room.finished !== null;
     return el('div', { class: 'door-wrap' },
       el('div', { class: 'door-side' },
-        el('h3', {}, p ? `Proposal ${p.id}: ${LABEL[room.code]}` : opened ? 'The vault was upgraded.' : 'Which code do you want in the vault?'),
+        el('h3', {}, p ? `Proposal ${p.id}: ${CODE_NAME[room.code]}` : opened ? 'The vault was upgraded.' : 'Which code do you want in the vault?'),
         p ? el('p', {}, 'All three bolts must be open. Or try to skip them.')
           : opened ? el('p', {}, 'The approval is used up. The next change needs new witnesses and a new signature.')
           : el('p', {}, 'Anybody can propose. That alone changes nothing.'),

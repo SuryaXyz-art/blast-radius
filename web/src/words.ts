@@ -11,6 +11,22 @@ export const VERDICT: Record<Verdict, { word: string; sign: string }> = {
   'not-affected': { word: 'Not affected', sign: '–' },
 };
 
+/** What people call the two versions of the example vault. */
+export const CODE_NAME = { vaultBad: 'the tidy-up', vaultGood: 'the new feature' } as const;
+export type CodeName = keyof typeof CODE_NAME;
+
+/** What was tested, in the words of the page. */
+export interface Tested {
+  /** For example "the tidy-up" or "the new code". */
+  code: string;
+  /** "the vault" or "this contract". */
+  place: string;
+  /** True for code that is broken on purpose. Then a break is the right answer. */
+  sabotage: boolean;
+}
+
+const GONE = 'WasmVm MissingValue';
+
 const xlm = (amount: string | undefined) => (amount && /^\d+$/.test(amount) ? `${Math.round(Number(amount) / 1e5) / 100} XLM` : 'nothing');
 
 /** Names for the example town. People get theirs from what they did: Alice shops, Bob is in the club, Carla borrows. */
@@ -49,21 +65,46 @@ export class Names {
 
   /** What went wrong, in everyday words. */
   outcome(t: TestResult): string {
-    const money = this.town && t.contract === this.town.vault && (t.fn === 'balance' || t.fn === 'deposit');
-    if (t.verdict === 'changed' && money) {
-      return t.fn === 'balance' ? `Was ${xlm(t.before!)}. The new code says ${xlm(t.after!)}.` : `The old savings are not counted. ${xlm(t.after!)} instead of ${xlm(t.before!)}.`;
-    }
-    if (this.town && t.verdict === 'hidden-break' && t.contract === this.town.club) return 'The Club says "OK", but the payment inside fails.';
-    if (this.town && t.verdict === 'breaks' && t.contract === this.town.shop) return 'The payment fails. The vault says there is not enough money.';
-    if (this.town && t.verdict === 'breaks' && t.contract === this.town.lender) return 'The Lender sees no savings any more and says no.';
     if (t.verdict === 'holds') return 'Works the same.';
-    return t.reason;
+    return (this.town && this.inTown(t, this.town)) ?? t.reason;
+  }
+
+  /** Every sentence depends on the error that really happened, so it is never a guess. */
+  private inTown(t: TestResult, town: Town): string | null {
+    const failed = (contract: string, code: string) => t.error?.contract === contract && t.error.code === code;
+    if (t.verdict === 'changed' && t.contract === town.vault) {
+      if (t.fn === 'balance') return `Was ${xlm(t.before!)}. The new code says ${xlm(t.after!)}.`;
+      if (t.fn === 'deposit') return `The old savings are not counted. ${xlm(t.after!)} instead of ${xlm(t.before!)}.`;
+    }
+    if (t.verdict === 'hidden-break' && t.contract === town.club) return 'The Club says "OK", but the payment inside fails.';
+    if (t.verdict !== 'breaks') return null;
+    if (failed(town.vault, GONE)) {
+      if (t.contract === town.shop) return 'The payment fails. The vault can no longer pay.';
+      if (t.contract === town.lender) return 'The Lender gets no answer from the vault and says no.';
+      return 'The vault can no longer do this.';
+    }
+    if (t.contract === town.shop && failed(town.vault, 'Contract #1')) return 'The payment fails. The vault says there is not enough money.';
+    if (t.contract === town.lender && failed(town.lender, 'Contract #1')) return 'The Lender sees no savings any more and says no.';
+    return null;
   }
 }
 
-export function headline(report: Report): string {
-  if (report.outcome === 'holds') return 'It holds.';
-  if (report.outcome === 'breaks') return 'It breaks.';
-  if (report.outcome === 'review') return 'A person should look.';
+/** Names the code, so that "breaks" can't be mistaken for a problem of this page. */
+export function headline({ outcome }: Pick<Report, 'outcome'>, { code, place, sabotage }: Tested): string {
+  const name = `${code[0]!.toUpperCase()}${code.slice(1)}`;
+  if (outcome === 'breaks') return sabotage ? 'The alarm works.' : `${name} breaks ${place}.`;
+  if (outcome === 'holds') return `${name} holds.`;
+  if (outcome === 'review') return 'A person should look.';
   return 'No verdict.';
+}
+
+/** The summary, and what a break means for the real contract: nothing yet. */
+export function details({ outcome, summary, network, notes }: Pick<Report, 'outcome' | 'summary' | 'network' | 'notes'>, { place, sabotage }: Tested): string {
+  const aboutMainnet = (note: string) => note.startsWith('Simulated on public data');
+  return [
+    summary,
+    outcome === 'breaks' && sabotage && `This code is broken on purpose, so the list shows what depends on ${place}.`,
+    outcome === 'breaks' && !sabotage && network !== 'mainnet' && `Nothing happened to ${place}. This was only a simulation.`,
+    ...notes.filter((note) => !aboutMainnet(note) || network === 'mainnet'),
+  ].filter(Boolean).join(' ');
 }

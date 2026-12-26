@@ -39,6 +39,7 @@ button.go:hover:not(:disabled) { background: #ffe14d; }
 .intro { display: grid; grid-template-columns: auto minmax(18rem, 34rem); justify-content: space-between; align-items: end; gap: 1rem 3rem; padding: 2rem var(--side) 1.4rem; }
 
 .crates { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: .8rem; padding: 0 var(--side) 1.2rem; align-items: stretch; }
+.crates fieldset { display: contents; }
 .crate { position: relative; cursor: pointer; }
 .crate input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .crate-face { display: grid; gap: .1rem; height: 100%; align-content: start; padding: .7rem .9rem; border: 2px solid var(--line); border-radius: 3px; }
@@ -54,7 +55,8 @@ button.go:hover:not(:disabled) { background: #ffe14d; }
 .crate input:checked + .crate-face del { color: #ff9d95; }
 .crate input:focus-visible + .crate-face { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--tape); }
 .crates .go { font-size: 1.9rem; }
-[data-testing] .crates .go, [data-testing] #own-form button { pointer-events: none; opacity: .45; }
+[data-testing] .crate, [data-testing] .crate input { cursor: progress; }
+[data-testing] .crate input:not(:checked) + .crate-face { opacity: .45; border-color: var(--line); }
 
 /* The hall, seen from the side like a high-speed film. */
 .stage { border-block: 2px solid var(--ink); background: #f6f6f4; position: relative; scroll-margin-top: 1rem; }
@@ -200,5 +202,13 @@ footer { padding: 1.4rem var(--side); border-top: 2px solid var(--ink); color: v
   .bolt { grid-template-columns: 3.5rem minmax(0, 1fr); }
   .bolt button { grid-column: 2; justify-self: start; }
 }
-@media (max-width: 34rem) { .bar nav a:not(:nth-child(2)) { display: none; } }
+@media (max-width: 34rem) {
+  .bar nav a:not(:nth-child(2)) { display: none; }
+  /* The drawing is half as big on a phone, so its words are twice as large. */
+  #scene .name { font-size: 29px; }
+  #scene .state { font-size: 25px; }
+  #scene :is(.small, .long) .name { font-size: 20px; }
+  #scene .small .state { font-size: 28px; }
+  #scene .small .word { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; } }

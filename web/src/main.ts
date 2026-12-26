@@ -7,8 +7,9 @@ import { NETWORKS, TESTNET, type PlannedCall } from '@blast-radius/engine';
 import { DEPLOYED, type Town } from '@blast-radius/lock';
 import demo from './demo-town.json';
 import { $ } from './dom.js';
-import { Lab } from './lab.js';
+import { Lab, type Job } from './lab.js';
 import { LockRoom } from './lock-room.js';
+import { CODE_NAME, type CodeName } from './words.js';
 
 const lab = new Lab();
 const town: Town = demo.town;
@@ -21,14 +22,36 @@ const showStage = () => {
   if (stage.getBoundingClientRect().bottom > innerHeight + 40) stage.scrollIntoView({ block: 'center' });
 };
 
-const codes = DEPLOYED.codes as Record<string, string>;
-$<HTMLFormElement>('#crates').addEventListener('submit', (event) => {
+/** Brings the verdict on screen after the hit, and keeps the crash in view when both fit. */
+const showVerdict = () => {
+  const hidden = (selector: string) => $(selector).getBoundingClientRect().bottom + 20 - innerHeight;
+  const free = $('#stage').getBoundingClientRect().top - 8;
+  const by = Math.min(hidden('#verdict-more'), Math.max(free, hidden('#verdict')));
+  if (by > 0) scrollBy({ top: by });
+};
+
+async function test(job: Job): Promise<void> {
+  // People who scroll on their own during the test keep their place.
+  let moved = false;
+  const over = new AbortController();
+  for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { moved = true; }, { passive: true, signal: over.signal });
+  const report = await lab.run(job);
+  over.abort();
+  if (report && !moved) showVerdict();
+}
+
+const crates = $<HTMLFormElement>('#crates');
+const chosen = () => {
+  const code = new FormData(crates).get('code') as CodeName | 'sabotage';
+  return code === 'sabotage' ? { newCode: code, name: 'the broken code' } : { newCode: DEPLOYED.codes[code], name: CODE_NAME[code] };
+};
+
+crates.addEventListener('change', () => lab.clear(town, `Ready to test ${chosen().name}.`));
+crates.addEventListener('submit', (event) => {
   event.preventDefault();
-  const choice = new FormData(event.target as HTMLFormElement).get('code') as string;
+  const job = { network: TESTNET, contract: town.vault, town, plan: demo.plan as PlannedCall[], ...chosen() };
   showStage();
-  void lab.run({
-    network: TESTNET, contract: town.vault, newCode: codes[choice] ?? 'sabotage', town, plan: demo.plan as PlannedCall[],
-  });
+  void test(job);
 });
 
 $<HTMLFormElement>('#own-form').addEventListener('submit', (event) => {
@@ -36,7 +59,7 @@ $<HTMLFormElement>('#own-form').addEventListener('submit', (event) => {
   const form = new FormData(event.target as HTMLFormElement);
   const network = NETWORKS[form.get('network') as string]!;
   $('#stage').scrollIntoView();
-  void lab.run({ network, contract: String(form.get('contract')).trim(), newCode: String(form.get('code')).trim() || 'sabotage' });
+  void test({ network, contract: String(form.get('contract')).trim(), newCode: String(form.get('code')).trim() || 'sabotage' });
 });
 
 new LockRoom($<HTMLElement>('#lock-room'), lab);

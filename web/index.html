@@ -27,7 +27,7 @@
         Pick a version and see what it breaks. The test runs live on Stellar testnet and changes nothing.</p>
     </section>
 
-    <form class="crates" id="crates" aria-label="Choose the new code">
+    <form class="crates" id="crates"><fieldset data-waits aria-label="Choose the new code">
       <label class="crate"><input type="radio" name="code" value="vaultBad" checked>
         <span class="crate-face"><b>A tidy-up</b><span>One storage name gets clearer.</span>
           <code><del>Balance(Address)</del><ins>Funds(Address)</ins></code></span></label>
@@ -38,7 +38,7 @@
         <span class="crate-face"><b>Broken on purpose</b><span>To check that the alarm works.</span>
           <code><del>every vault function</del></code></span></label>
       <button class="go" id="go" type="submit">Crash-test it</button>
-    </form>
+    </fieldset></form>
 
     <section class="stage" id="stage" aria-label="Crash test">
       <svg id="scene" viewBox="0 64 1200 386" role="img" aria-labelledby="scene-title"><title id="scene-title">A vault with the apps that depend on it</title></svg>
@@ -59,7 +59,7 @@
         <label>Network <select name="network"><option value="mainnet">Mainnet</option><option value="testnet">Testnet</option></select></label>
         <label>Contract <input name="contract" required spellcheck="false" autocomplete="off" placeholder="C…"></label>
         <label>Fingerprint of the new code <input name="code" spellcheck="false" autocomplete="off" placeholder="Leave empty to use broken code"></label>
-        <button type="submit">Test this contract</button>
+        <button type="submit" data-waits>Test this contract</button>
       </form>
     </details>
 

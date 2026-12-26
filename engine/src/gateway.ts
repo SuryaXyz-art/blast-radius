@@ -193,8 +193,8 @@ export class RpcGateway implements Gateway {
     }
     throw new BlastError(
       'NETWORK',
-      `Stellar's servers did not answer after ${this.attempts} tries: ${describe(last)}`,
-      'Wait a minute and try again, or pass your own server with --rpc.',
+      `Stellar's servers did not answer after ${this.attempts} tries (${describe(last)}).`,
+      'Check your internet, wait a minute and try again, or pass your own server with --rpc.',
     );
   }
 

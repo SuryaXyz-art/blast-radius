@@ -72,7 +72,17 @@ A [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao) makes its own key a
 
 ## Proof
 
-**On testnet**, `npm run live-check` runs the whole product: it builds a town, catches the bad code, tries nine ways to cheat, and then opens the lock properly. One such run:
+**With a real board**, on testnet, 26 December 2026. A person pressed the button on a Dabao, and that signature opened the lock:
+
+| Step | On testnet |
+|---|---|
+| The lock, which knows the key of this board | [`CB2U3K…GYFL`](https://stellar.expert/explorer/testnet/contract/CB2U3KFMPMI2D37KVHTW6TP77ANYXJGPRRZKCEEXESLIS7YCRT25GYFL) |
+| The vault behind it | [`CBX3NE…3ZZF`](https://stellar.expert/explorer/testnet/contract/CBX3NEDHVDSIBKDALAWKDK6KYGXPLSPHSIDYNFFEIMI6VAU6VAVM3ZZF) |
+| Two witnesses pass the new code | [first](https://stellar.expert/explorer/testnet/tx/3aea1415b48e597c922de000f3eacd26780e2d476c803087f55fa5ab2faa9b13), [second](https://stellar.expert/explorer/testnet/tx/ce5fd8d49a2bb321161a901db4021b00cf9336f90138e163601cbae656ab9676) |
+| The board approves | [transaction](https://stellar.expert/explorer/testnet/tx/30ba58854e256a6f4dd50b9b6f88143fe8f376683395582a639a11ae487bed8c) |
+| The vault is upgraded | [transaction](https://stellar.expert/explorer/testnet/tx/23b4a2c308e563de666eeb2a36e133ccf215977278c3bd010490dcf5d6d2be2f) |
+
+**Without a board**, `npm run live-check` runs the whole product on testnet with a software stand-in. It builds a town, catches the bad code, tries nine ways to cheat, and then opens the lock properly. One such run:
 
 | Step | On testnet |
 |---|---|
@@ -178,7 +188,7 @@ Contracts: `cd contracts && cargo test`, or `scripts/build-contracts.ps1` to tes
 - The witnesses are trusted: the gate checks who they are, not whether they really ran the test.
 - The gate carries out the upgrade only, not the steps after it, such as `migrate`.
 - The Dabao has no screen, and its key is not encrypted. Somebody who takes the board can read it.
-- The board was tested with one Dabao on one Windows PC. It made its own key, did not sign without a press, and gave a valid signature after one. **A full upgrade on testnet with the real board is still open.**
+- The board was tested with one Dabao, on one Windows PC.
 - A pass covers only the calls that were tested. It does not replace an audit.
 - Stellar's public servers remember about seven days. A quieter app can be missed, and so can a call without any event.
 - Contracts with a delay before upgrades, and Protocol 28 fleets, are refused with a clear message.

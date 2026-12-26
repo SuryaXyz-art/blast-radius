@@ -1,4 +1,5 @@
-// Testnet deletes contracts that nobody uses for a week. This keeps ours for as long as the network allows.
+// Testnet puts contracts away when nobody uses them for a week. This keeps ours, and every contract that the
+// README links to, for as long as the network allows.
 //   npm run build && node scripts/keep-alive.mjs
 import { readFile } from 'node:fs/promises';
 import { Contract, Keypair, Operation, rpc, SorobanDataBuilder, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
@@ -12,7 +13,9 @@ const { api } = new Sender(TESTNET);
 const DAY = 17_280;
 
 const code = (hash) => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(hash, 'hex') }));
-const instances = [DEPLOYED.runner, DEPLOYED.practice, ...Object.values(town)];
+const readme = await readFile(new URL('README.md', root), 'utf8');
+const linked = [...readme.matchAll(/testnet\/contract\/(C[A-Z2-7]{55})/g)].map((match) => match[1]);
+const instances = [...new Set([DEPLOYED.runner, DEPLOYED.practice, ...Object.values(town), ...linked])];
 const keys = instances.map((id) => new Contract(id).getFootprint());
 const codes = new Set(Object.values(DEPLOYED.codes));
 for (const { val } of (await api.getLedgerEntries(...keys)).entries) codes.add(Buffer.from(val.contractData.val.instance.executable.wasmHash.value).toString('hex'));

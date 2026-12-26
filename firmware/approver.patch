@@ -21,7 +21,7 @@ index 65da66ebd..11bbfe70e 100644
  verbose-debug = []
 diff --git a/baremetal/src/approver.rs b/baremetal/src/approver.rs
 new file mode 100644
-index 000000000..20119b325
+index 000000000..ca23c083f
 --- /dev/null
 +++ b/baremetal/src/approver.rs
 @@ -0,0 +1,183 @@
@@ -30,7 +30,7 @@ index 000000000..20119b325
 +//! Signs one 32-byte message with Ed25519, and only after a person presses the button. Speaks over USB serial:
 +//!
 +//!   br-key            -> BR|KEY|<64 hex>       public key; the first call makes a new key
-+//!   br-approve <hex>  -> BR|TOUCH|             waiting for the button, 30 seconds
++//!   br-approve <hex>  -> BR|TOUCH|             waiting for the button, 60 seconds
 +//!                        BR|SIG|<128 hex>      pressed
 +//!   br-result <hex>   -> BR|SIG|<128 hex>      the last signature again, if it was for this message
 +//!                        BR|ERR|<reason>       anything else
@@ -58,8 +58,8 @@ index 000000000..20119b325
 +/// magic (16), start of the public key as a check (16), secret seed (32)
 +const RECORD: usize = 64;
 +
-+const WAIT_MS: usize = 30_000;
-+const STEADY_MS: usize = 40;
++const WAIT_TICKS: usize = 30_000; // one `delay(1)` takes 2 ms here, measured on a real board
++const STEADY_TICKS: usize = 40;
 +
 +pub struct Approver {
 +    last: Option<([u8; 32], [u8; 64])>,
@@ -129,8 +129,8 @@ index 000000000..20119b325
 +    let mut waited = 0;
 +    let mut steady = |want_down: bool| {
 +        let mut same = 0;
-+        while same < STEADY_MS {
-+            if waited >= WAIT_MS {
++        while same < STEADY_TICKS {
++            if waited >= WAIT_TICKS {
 +                return Err("nobody pressed the button");
 +            }
 +            same = if is_down() == want_down { same + 1 } else { 0 };
@@ -221,6 +221,20 @@ index fc7ab3016..109339d85 100644
  
  mod platform;
  mod repl;
+diff --git a/baremetal/src/platform/bao1x/usb/handlers.rs b/baremetal/src/platform/bao1x/usb/handlers.rs
+index ddf29338e..447ac24cd 100644
+--- a/baremetal/src/platform/bao1x/usb/handlers.rs
++++ b/baremetal/src/platform/bao1x/usb/handlers.rs
+@@ -23,6 +23,9 @@ pub(crate) fn enable_serial_eps(this: &mut CorigineUsb) {
+     // CDC data bulk OUT and IN
+     this.ep_enable(3, USB_RECV, bulk_mps as _, EpType::BulkOutbound);
+     this.ep_enable(3, USB_SEND, bulk_mps as _, EpType::BulkInbound);
++    // The rings are new, so a transfer from before a bus reset can no longer complete. Without this, the
++    // next flush_tx() waits for it forever. On dabao, the PROG button causes such a reset.
++    TX_IDLE.store(true, Ordering::SeqCst);
+ }
+ 
+ pub fn get_descriptor_request(this: &mut CorigineUsb, value: u16, _index: usize, length: usize) {
 diff --git a/baremetal/src/repl.rs b/baremetal/src/repl.rs
 index 38796b4f6..8dc5891e9 100644
 --- a/baremetal/src/repl.rs

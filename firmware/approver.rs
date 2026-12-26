@@ -3,7 +3,7 @@
 //! Signs one 32-byte message with Ed25519, and only after a person presses the button. Speaks over USB serial:
 //!
 //!   br-key            -> BR|KEY|<64 hex>       public key; the first call makes a new key
-//!   br-approve <hex>  -> BR|TOUCH|             waiting for the button, 30 seconds
+//!   br-approve <hex>  -> BR|TOUCH|             waiting for the button, 60 seconds
 //!                        BR|SIG|<128 hex>      pressed
 //!   br-result <hex>   -> BR|SIG|<128 hex>      the last signature again, if it was for this message
 //!                        BR|ERR|<reason>       anything else
@@ -31,8 +31,8 @@ const MAGIC: [u8; 16] = *b"BLAST-RADIUS-K1\0";
 /// magic (16), start of the public key as a check (16), secret seed (32)
 const RECORD: usize = 64;
 
-const WAIT_MS: usize = 30_000;
-const STEADY_MS: usize = 40;
+const WAIT_TICKS: usize = 30_000; // one `delay(1)` takes 2 ms here, measured on a real board
+const STEADY_TICKS: usize = 40;
 
 pub struct Approver {
     last: Option<([u8; 32], [u8; 64])>,
@@ -102,8 +102,8 @@ fn wait_for_press() -> Result<(), &'static str> {
     let mut waited = 0;
     let mut steady = |want_down: bool| {
         let mut same = 0;
-        while same < STEADY_MS {
-            if waited >= WAIT_MS {
+        while same < STEADY_TICKS {
+            if waited >= WAIT_TICKS {
                 return Err("nobody pressed the button");
             }
             same = if is_down() == want_down { same + 1 } else { 0 };

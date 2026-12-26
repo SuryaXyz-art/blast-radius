@@ -23,11 +23,13 @@ Firmware for the [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao). It 
 | You send | It answers |
 |---|---|
 | `br-key` | `BR\|KEY\|` and its public key. The first time, it makes a new key from its random generator |
-| `br-approve <64 hex>` | `BR\|TOUCH\|`, waits 30 seconds for the button, then `BR\|SIG\|` and the signature |
+| `br-approve <64 hex>` | `BR\|TOUCH\|`, waits 60 seconds for the button, then `BR\|SIG\|` and the signature |
 | `br-result <64 hex>` | The last signature again, if it was for this message |
 | anything else | `BR\|ERR\|unknown command` |
 
-On this board the button also resets the USB port. The computer can lose the board for a moment, so the page finds it again and asks for the result.
+On this board the button also resets the USB port. The computer loses the board for a moment, so the page finds it again and asks for the result.
+
+That reset uncovered a bug in the bare-metal USB code of xous-core: a message that was on its way when the link was cut never counted as sent, and the board waited for it forever. The patch fixes this in `handlers.rs`.
 
 ## What it does and does not protect
 

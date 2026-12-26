@@ -178,7 +178,7 @@ Contracts: `cd contracts && cargo test`, or `scripts/build-contracts.ps1` to tes
 - The witnesses are trusted: the gate checks who they are, not whether they really ran the test.
 - The gate carries out the upgrade only, not the steps after it, such as `migrate`.
 - The Dabao has no screen, and its key is not encrypted. Somebody who takes the board can read it.
-- **The board firmware is built and checked, but has not run on a real board yet.** The USB link is tested against a simulated board.
+- The board was tested with one Dabao on one Windows PC. It made its own key, did not sign without a press, and gave a valid signature after one. **A full upgrade on testnet with the real board is still open.**
 - A pass covers only the calls that were tested. It does not replace an audit.
 - Stellar's public servers remember about seven days. A quieter app can be missed, and so can a call without any event.
 - Contracts with a delay before upgrades, and Protocol 28 fleets, are refused with a clear message.

@@ -16,6 +16,8 @@ const serial = (navigator as { serial?: Serial }).serial;
 export const canUseBoard = serial !== undefined;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** What the person should know while the board is busy. */
+export type Moment = 'press' | 'reconnect';
 type Answer = NonNullable<ReturnType<typeof protocol.read>>;
 
 /** Sends one command and hands over each answer until `accept` returns true. */
@@ -44,7 +46,8 @@ async function talk(port: Port, command: string, accept: (answer: Answer) => boo
   } finally {
     clearTimeout(timer);
     reader.releaseLock();
-    await port.close().catch(() => {});
+    // A port that has just been unplugged may never finish closing.
+    await Promise.race([port.close().catch(() => {}), wait(2000)]);
   }
 }
 
@@ -52,16 +55,16 @@ async function talk(port: Port, command: string, accept: (answer: Answer) => boo
 export class DabaoBoard implements Board {
   readonly name = 'Dabao board';
 
-  private constructor(private port: Port, private readonly key: Uint8Array, private readonly onTouch: () => void) {}
+  private constructor(private port: Port, private readonly key: Uint8Array, private readonly tell: (moment: Moment) => void) {}
 
   /** Must be called from a click: the browser then asks which device to use. */
-  static async connect(onTouch: () => void): Promise<DabaoBoard> {
+  static async connect(tell: (moment: Moment) => void): Promise<DabaoBoard> {
     if (!serial) throw new Error('This browser can not talk to USB boards. Use Chrome or Edge on a computer.');
     const port = await serial.requestPort();
     const answer = await talk(port, protocol.askKey, (a) => a.kind === 'key' || a.kind === 'error', 6000)
       .catch((error: Error) => { throw new Error(`No answer from the board. Does it run our firmware? (${error.message})`); });
     if (answer.kind !== 'key') throw new Error(`The board refused: ${answer.kind === 'error' ? answer.reason : 'no key'}.`);
-    return new DabaoBoard(port, bytes(answer.value), onTouch);
+    return new DabaoBoard(port, bytes(answer.value), tell);
   }
 
   publicKey(): Promise<Uint8Array> {
@@ -73,11 +76,12 @@ export class DabaoBoard implements Board {
     let answer: Answer;
     try {
       answer = await talk(this.port, protocol.askApproval(message), (a) => {
-        if (a.kind === 'touch') this.onTouch();
+        if (a.kind === 'touch') this.tell('press');
         return a.kind === 'signature' || a.kind === 'error';
-      }, 45_000);
+      }, 75_000); // the board itself gives up after 60 seconds
     } catch {
       // The button also resets the USB port. The board keeps the signature, so we find it again and ask.
+      this.tell('reconnect');
       answer = await this.fetchAgain(message);
     }
     if (answer.kind !== 'signature') throw new Error(`The board did not sign: ${answer.kind === 'error' ? answer.reason : 'no answer'}.`);
@@ -93,15 +97,13 @@ export class DabaoBoard implements Board {
       for (const port of await serial!.getPorts()) {
         try {
           const answer = await talk(port, protocol.askAgain(message), (a) => a.kind === 'signature' || a.kind === 'error', 2500);
-          if (answer.kind === 'signature') {
-            this.port = port;
-            return answer;
-          }
+          this.port = port;
+          return answer;
         } catch {
           // Not back yet, or another device.
         }
       }
     }
-    throw new Error('The connection to the board was lost, and no signature came back. Try again.');
+    throw new Error('The connection to the board was lost, and no signature came back. Unplug the board, plug it in again, and ask for a new press.');
   }
 }

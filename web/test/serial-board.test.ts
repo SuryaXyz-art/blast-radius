@@ -30,7 +30,7 @@ class FakeDabao {
             say('CH|\r\n');
             if (!this.pressed) return say('BR|ERR|nobody pressed the button\r\n');
             this.last = hex((this.wrongKey ? Keypair.random() : this.key).sign(bytes(value)));
-            if (this.losesPortOnPress) return out.error(new Error('The device has been lost.'));
+            if (this.losesPortOnPress) return void setTimeout(() => out.error(new Error('The device has been lost.')), 5);
             say(`BR|SIG|${this.last}\r\n`);
           }
         }
@@ -49,19 +49,21 @@ describe('DabaoBoard', () => {
   beforeEach(() => { board.current = new FakeDabao(); });
 
   it('asks for a press and returns a signature that fits', async () => {
-    const onTouch = vi.fn();
-    const dabao = await DabaoBoard.connect(onTouch);
+    const tell = vi.fn();
+    const dabao = await DabaoBoard.connect(tell);
     const signature = await dabao.sign(digest);
-    expect(onTouch).toHaveBeenCalledOnce();
+    expect(tell.mock.calls).toEqual([['press']]);
     expect(board.current.key.verify(Buffer.from(digest), Buffer.from(signature))).toBe(true);
   });
 
   it('finds the board again when the button cuts the USB connection', async () => {
     board.current.losesPortOnPress = true;
-    const dabao = await DabaoBoard.connect(() => {});
+    const tell = vi.fn();
+    const dabao = await DabaoBoard.connect(tell);
     const signature = await dabao.sign(digest);
     expect(board.current.key.verify(Buffer.from(digest), Buffer.from(signature))).toBe(true);
     expect(board.current.opens).toBe(3);
+    expect(tell.mock.calls).toEqual([['press'], ['reconnect']]);
   });
 
   it('says so when nobody presses', async () => {

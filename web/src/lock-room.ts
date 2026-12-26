@@ -6,7 +6,7 @@ import {
 } from '@blast-radius/lock';
 import { el, explain } from './dom.js';
 import type { Lab } from './lab.js';
-import { canUseBoard, DabaoBoard } from './serial-board.js';
+import { canUseBoard, DabaoBoard, type Moment } from './serial-board.js';
 
 type CodeName = 'vaultBad' | 'vaultGood';
 const LABEL: Record<CodeName, string> = { vaultBad: 'the tidy-up', vaultGood: 'the new feature' };
@@ -73,7 +73,7 @@ export class LockRoom {
 
   private build(useDabao: boolean): void {
     // The browser only shows its device list right after a click, so this comes before everything else.
-    const board: Promise<Board> = useDabao ? DabaoBoard.connect(() => this.askTouch()) : Promise.resolve(new SoftwareBoard());
+    const board: Promise<Board> = useDabao ? DabaoBoard.connect((moment) => this.guide(moment)) : Promise.resolve(new SoftwareBoard());
     void this.act(useDabao ? 'Choose the board in the list of your browser…' : 'Building your town…', async () => {
       const ready = await board;
       this.busy = 'Building your town…';
@@ -89,8 +89,10 @@ export class LockRoom {
     });
   }
 
-  private askTouch(): void {
-    this.busy = 'Press the PROG button on the Dabao now. You have 30 seconds.';
+  private guide(moment: Moment): void {
+    this.busy = moment === 'press'
+      ? 'Press the PROG button on the Dabao now, for about half a second. You have one minute.'
+      : 'The button cut the USB link for a moment, which is normal. Finding the board again… If this takes longer than ten seconds, press PROG once more.';
     this.draw();
   }
 

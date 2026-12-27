@@ -28,14 +28,14 @@ Firmware for the [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao). It 
 | anything while it waits for the button | `BR\|STOPPED\|`. The question is over, and nothing was signed |
 | anything else | `BR\|ERR\|unknown command` |
 
-On this board the button also resets the USB port. The computer loses the board for a moment, so the page finds it again and asks for the result.
+On this board, PROG connects pin PC13 to ground, and the same pin switches the USB lines. So every press also cuts USB for a moment. The page then finds the board again and asks for the result.
 
 That reset uncovered two bugs in the bare-metal code of xous-core. The patch fixes both:
 
 - A message that was on its way when the link was cut never counted as sent, and the board waited for it forever.
 - After a press while nothing was waiting, the main loop stopped listening to USB. The board looked connected but was deaf until somebody pulled the cable.
 
-Checked on a real board on 27 December 2026: the key survives a new program, a question can be stopped, and four presses gave four valid signatures. A press cuts the link for about a quarter of a second.
+Checked on a real board on 27 December 2026: the key survives a new program, a question can be stopped, and all seven presses that the page asked for gave a valid signature. For the computer, the board is gone for about a quarter of a second.
 
 ## What it does and does not protect
 

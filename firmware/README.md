@@ -35,7 +35,7 @@ That reset uncovered two bugs in the bare-metal code of xous-core. The patch fix
 - A message that was on its way when the link was cut never counted as sent, and the board waited for it forever.
 - After a press while nothing was waiting, the main loop stopped listening to USB. The board looked connected but was deaf until somebody pulled the cable.
 
-Checked on a real board on 27 December 2026: the key survives a new program, a question can be stopped, and all seven presses that the page asked for gave a valid signature. For the computer, the board is gone for about a quarter of a second.
+Checked on a real board on 27 December 2026: the key survives a new program, a question can be stopped, and all seven presses that the page asked for gave a valid signature. A press that nobody asked for signed nothing, and the board still answered afterwards. For the computer, the board is gone for about a quarter of a second.
 
 ## What it does and does not protect
 

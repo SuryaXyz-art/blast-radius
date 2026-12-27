@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Keypair } from '@stellar/stellar-sdk';
 import { SoftwareBoard } from '@blast-radius/lock';
-import { DrawnBoard } from '../src/desk.js';
+import { DrawnBoard, OtherBoard } from '../src/desk.js';
 import { PracticeProject } from '../src/practice-project.js';
 
 describe('the practice project', () => {
@@ -58,6 +58,15 @@ describe('the practice project', () => {
 
 describe('the drawn board', () => {
   const digest = new Uint8Array(32).fill(7);
+
+  it('hands over to a real board in the middle of the waiting', async () => {
+    const [board, real] = [new DrawnBoard(new SoftwareBoard(), () => {}), new SoftwareBoard()];
+    const answer = board.sign(digest);
+    board.waits!.swap(Promise.resolve(real));
+    const change = await answer.catch((error) => error);
+    expect(change).toBeInstanceOf(OtherBoard);
+    expect(await change.board).toBe(real);
+  });
 
   it('signs when somebody clicks its button, and not before', async () => {
     const key = Keypair.random();

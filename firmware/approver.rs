@@ -5,11 +5,12 @@
 //!   br-key            -> BR|KEY|<64 hex>       public key; the first call makes a new key
 //!   br-approve <hex>  -> BR|TOUCH|             waiting for the button, 60 seconds
 //!                        BR|SIG|<128 hex>      pressed
+//!                        BR|STOPPED|           the computer sent a new line, so nothing was signed
 //!   br-result <hex>   -> BR|SIG|<128 hex>      the last signature again, if it was for this message
 //!                        BR|ERR|<reason>       anything else
 //!
 //! On this board the button also resets the USB port, so the computer may lose the connection while it is
-//! pressed. That is why the last signature can be fetched again.
+//! pressed. That is why the last signature can be fetched again. A press that nobody asked for signs nothing.
 //!
 //! No other command exists in this build. The standard `peek` and `rram` commands would let anybody read the key.
 //!
@@ -62,7 +63,10 @@ impl Approver {
         let key = key()?;
         crate::println!("BR|TOUCH|");
         crate::usb::flush();
-        wait_for_press()?;
+        if !wait_for_press()? {
+            crate::println!("BR|STOPPED|");
+            return Ok(());
+        }
         let signature = key.sign(&message).to_bytes();
         self.last = Some((message, signature));
         say_hex("SIG", &signature);
@@ -94,11 +98,13 @@ fn say_hex(word: &str, bytes: &[u8]) {
 }
 
 /// Waits for a fresh press: the button must first be up, so a button that is stuck or taped down does nothing.
-fn wait_for_press() -> Result<(), &'static str> {
+/// Gives false when the computer sends a new line, for example because the person changed their mind.
+fn wait_for_press() -> Result<bool, &'static str> {
     let iox = Iox::new(utra::iox::HW_IOX_BASE as *mut u32);
     // Let go of the pin, so that the button can pull it down. The USB connection stays up.
     let (port, pin) = bao1x_hal::board::setup_boot_pin(&iox);
     let is_down = || iox.get_gpio_pin_value(port, pin) == IoxValue::Low;
+    let new_line = || critical_section::with(|cs| crate::USB_RX.borrow(cs).borrow().contains(&b'\r'));
     let mut waited = 0;
     let mut steady = |want_down: bool| {
         let mut same = 0;
@@ -106,14 +112,20 @@ fn wait_for_press() -> Result<(), &'static str> {
             if waited >= WAIT_TICKS {
                 return Err("nobody pressed the button");
             }
+            if new_line() {
+                return Ok(false);
+            }
             same = if is_down() == want_down { same + 1 } else { 0 };
             crate::platform::delay(1);
             waited += 1;
         }
-        Ok(())
+        Ok(true)
     };
-    let pressed = steady(false).and_then(|_| steady(true));
-    if pressed.is_ok() {
+    let pressed = match steady(false) {
+        Ok(true) => steady(true),
+        other => other,
+    };
+    if pressed == Ok(true) {
         // Wait for the release, then give the computer a moment to find the board again.
         let mut held = 0;
         while is_down() && held < 10_000 {

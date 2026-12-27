@@ -1,6 +1,7 @@
 import { Address, Keypair, Operation, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { BlastError } from '@blast-radius/engine';
 import type { Board } from './board.js';
+import { configValue } from './gate.js';
 import type { Receipt, Sender } from './send.js';
 import { DEPLOYED } from './testnet.js';
 
@@ -61,9 +62,7 @@ export async function buildTown(
   onStep('people', [await sender.send(owner, ...others.map((k) =>
     Operation.createAccount({ destination: k.publicKey(), startingBalance: '500' })))]);
 
-  const config = xdr.ScVal.scvMap([
-    ['admin', who(owner)], ['board', xdr.ScVal.scvBytes(await board.publicKey())], ['witness_a', who(witnessA)], ['witness_b', who(witnessB)],
-  ].map(([key, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key as string), val: val as xdr.ScVal })));
+  const config = configValue({ admin: owner.publicKey(), board: await board.publicKey(), witnessA: witnessA.publicKey(), witnessB: witnessB.publicKey() });
   const salt = crypto.getRandomValues(new Uint8Array(32));
   const created = await sender.send(owner, call(DEPLOYED.practice, 'create', config, xdr.ScVal.scvBytes(salt)));
   const town = scValToNative(created.value!) as Town;

@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { Keypair, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { TESTNET } from '@blast-radius/engine';
 import { hex } from '@blast-radius/lock';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GitHub, GUARD_PATH, isEnforced, markHistory, projectName, readGuardFile, RULE, stepDigest, warnings, workflowFile, type Commit, type FileChange } from '../src/index.js';
+import { Book, GitHub, GUARD_PATH, isEnforced, markHistory, projectName, readGuardFile, RULE, stepDigest, warnings, workflowFile, type Commit, type FileChange } from '../src/index.js';
 // @ts-expect-error A helper in plain JavaScript.
 import { fakeGitHub, NAME, PROJECT, treeHash } from './fake-github.mjs';
 
@@ -23,6 +25,17 @@ describe('stepDigest', () => {
     const digest = stepDigest('Test SDF Network ; September 2015', 'CDWENDBH76M46BSCQ2UDLUSNCX23HXBP5KGJBS6B53W7HPUCY6KEWHSB', { project: 515646831, from: '11'.repeat(20), to: '22'.repeat(20) });
     expect(hex(digest)).toBe('57149896a68471ba23a6cc1e3e68ece55507b86c6485b85f9a20c06cf4b54ee2');
   });
+});
+
+it('looks up the same step twice, because people take a change back and bring it in again', async () => {
+  const board = Keypair.random();
+  const [step, other] = [{ project: PROJECT, from: '11'.repeat(20), to: '22'.repeat(20) }, { project: PROJECT, from: '22'.repeat(20), to: '11'.repeat(20) }];
+  const getLedgerEntries = vi.fn(async (...keys: xdr.LedgerKey[]) => ({
+    entries: [{ key: keys[0]!, val: { type: 'contractData', contractData: { val: nativeToScVal({ at: 1_798_000_000n, signature: board.sign(book.digest(step) as never) }) } } }],
+  }));
+  const book = new Book({ network: TESTNET, ask: async () => xdr.ScVal.scvBytes(board.rawPublicKey()), api: { getLedgerEntries } } as never, BOOK);
+  expect((await book.approvals([step, other, step])).map((approval) => approval?.at.getTime() ?? null)).toEqual([1_798_000_000_000, null, 1_798_000_000_000]);
+  expect(getLedgerEntries.mock.calls[0]).toHaveLength(2); // Stellar refuses a question that names an entry twice
 });
 
 describe('the guard file', () => {
@@ -130,6 +143,60 @@ describe('GitHub', () => {
     github.commit('main', 'Add the guard', { [GUARD_PATH]: workflowFile(SCRIPT, { book: BOOK, board: BOARD, branch: 'main' }) });
     github.rules.length = 0;
     expect((await read()).enforced).toBe(false);
+  });
+
+  describe('looks again', () => {
+    const start = async () => {
+      github.commit('main', 'Add the guard', { [GUARD_PATH]: workflowFile(SCRIPT, { book: BOOK, board: BOARD, branch: 'main' }) });
+      github.openPull('typo', 'Fix a typo', 'mia', { 'README.md': 'A small shop\n' });
+      const reader = new GitHub(github.address, `${github.address}/raw`);
+      return { reader, project: await reader.project(NAME) };
+    };
+
+    it('gives back the same project when nothing is new, for one question', async () => {
+      const { reader, project } = await start();
+      const ask = vi.spyOn(globalThis, 'fetch');
+      expect(await reader.refresh(project, false)).toBe(project);
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(await reader.refresh(project, true)).toBe(project);
+      expect(ask).toHaveBeenCalledTimes(4);
+      ask.mockRestore();
+    });
+
+    it('notices a new pull request, a new commit in one, and one that is gone', async () => {
+      const { reader, project } = await start();
+      github.openPull('tidy', 'Tidy up', 'leo', { 'tidy.js': '1\n' });
+      const second = await reader.refresh(project, false);
+      expect(second.waiting.map(({ number }) => number)).toEqual([2, 1]);
+      github.commit('typo', 'More', { 'more.js': '1\n' });
+      const third = await reader.refresh(second, false);
+      expect(third.waiting[1]!.step).not.toEqual(second.waiting[1]!.step);
+      github.statuses.set(github.head(2), { context: 'owner-button', state: 'success', by: 'github-actions' });
+      github.merge(2);
+      expect((await reader.refresh(third, false)).waiting.map(({ number }) => number)).toEqual([1]);
+    });
+
+    it('notices a change without a pull request, and a rule that was switched off', async () => {
+      const { reader, project } = await start();
+      github.commit('main', 'Hotfix', { 'payout.js': 'send(thief)\n' }, 'stolen-account');
+      expect(await reader.refresh(project, false)).toBe(project);
+      const after = await reader.refresh(project, true);
+      expect(after.done[0]).toMatchObject({ title: 'Hotfix', author: 'stolen-account' });
+      github.rules.length = 0;
+      expect((await reader.refresh(after, true)).enforced).toBe(false);
+    });
+
+    it('makes the questions of the hour last', async () => {
+      const { reader } = await start();
+      const minutes = async (left: number) => {
+        const headers = { 'x-ratelimit-remaining': String(left), 'x-ratelimit-reset': String(Math.round(Date.now() / 1000) + 1800) };
+        vi.stubGlobal('fetch', async () => new Response('{}', { status: 500, headers }));
+        await reader.project(NAME).catch(() => {});
+        return Math.round(reader.pause / 60_000);
+      };
+      expect(reader.pause).toBe(60_000);
+      expect([await minutes(4000), await minutes(55), await minutes(25), await minutes(10)]).toEqual([1, 1, 3, 30]);
+    });
   });
 
   it('shows a merged pull request as one change', async () => {

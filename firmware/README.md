@@ -16,7 +16,7 @@ Firmware for the [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao). It 
 1. Unplug the board. Hold **PROG**, the button nearest the USB port, while you plug it in. A drive named **BAOCHIP** appears.
 2. Copy `approver.uf2` to that drive and wait until the copy ends.
 3. Press **PROG** once. The drive disappears and a serial port appears.
-4. Open the page in Chrome or Edge, choose **Build it with a real Dabao board**, and pick the board from the list.
+4. Open the page in Chrome or Edge, click **Use my real Dabao**, and pick the board from the list. The browser remembers this, so from then on the page finds the board by itself.
 
 ## What it says
 
@@ -25,11 +25,15 @@ Firmware for the [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao). It 
 | `br-key` | `BR\|KEY\|` and its public key. The first time, it makes a new key from its random generator |
 | `br-approve <64 hex>` | `BR\|TOUCH\|`, waits 60 seconds for the button, then `BR\|SIG\|` and the signature |
 | `br-result <64 hex>` | The last signature again, if it was for this message |
+| anything while it waits for the button | `BR\|STOPPED\|`. The question is over, and nothing was signed |
 | anything else | `BR\|ERR\|unknown command` |
 
 On this board the button also resets the USB port. The computer loses the board for a moment, so the page finds it again and asks for the result.
 
-That reset uncovered a bug in the bare-metal USB code of xous-core: a message that was on its way when the link was cut never counted as sent, and the board waited for it forever. The patch fixes this in `handlers.rs`.
+That reset uncovered two bugs in the bare-metal code of xous-core. The patch fixes both:
+
+- A message that was on its way when the link was cut never counted as sent, and the board waited for it forever.
+- After a press while nothing was waiting, the main loop stopped listening to USB. The board looked connected but was deaf until somebody pulled the cable.
 
 ## What it does and does not protect
 

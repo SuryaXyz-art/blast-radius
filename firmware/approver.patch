@@ -21,10 +21,10 @@ index 65da66ebd..11bbfe70e 100644
  verbose-debug = []
 diff --git a/baremetal/src/approver.rs b/baremetal/src/approver.rs
 new file mode 100644
-index 000000000..ca23c083f
+index 000000000..349354d82
 --- /dev/null
 +++ b/baremetal/src/approver.rs
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,195 @@
 +//! Blast Radius approval board.
 +//!
 +//! Signs one 32-byte message with Ed25519, and only after a person presses the button. Speaks over USB serial:
@@ -32,11 +32,12 @@ index 000000000..ca23c083f
 +//!   br-key            -> BR|KEY|<64 hex>       public key; the first call makes a new key
 +//!   br-approve <hex>  -> BR|TOUCH|             waiting for the button, 60 seconds
 +//!                        BR|SIG|<128 hex>      pressed
++//!                        BR|STOPPED|           the computer sent a new line, so nothing was signed
 +//!   br-result <hex>   -> BR|SIG|<128 hex>      the last signature again, if it was for this message
 +//!                        BR|ERR|<reason>       anything else
 +//!
 +//! On this board the button also resets the USB port, so the computer may lose the connection while it is
-+//! pressed. That is why the last signature can be fetched again.
++//! pressed. That is why the last signature can be fetched again. A press that nobody asked for signs nothing.
 +//!
 +//! No other command exists in this build. The standard `peek` and `rram` commands would let anybody read the key.
 +//!
@@ -89,7 +90,10 @@ index 000000000..ca23c083f
 +        let key = key()?;
 +        crate::println!("BR|TOUCH|");
 +        crate::usb::flush();
-+        wait_for_press()?;
++        if !wait_for_press()? {
++            crate::println!("BR|STOPPED|");
++            return Ok(());
++        }
 +        let signature = key.sign(&message).to_bytes();
 +        self.last = Some((message, signature));
 +        say_hex("SIG", &signature);
@@ -121,11 +125,13 @@ index 000000000..ca23c083f
 +}
 +
 +/// Waits for a fresh press: the button must first be up, so a button that is stuck or taped down does nothing.
-+fn wait_for_press() -> Result<(), &'static str> {
++/// Gives false when the computer sends a new line, for example because the person changed their mind.
++fn wait_for_press() -> Result<bool, &'static str> {
 +    let iox = Iox::new(utra::iox::HW_IOX_BASE as *mut u32);
 +    // Let go of the pin, so that the button can pull it down. The USB connection stays up.
 +    let (port, pin) = bao1x_hal::board::setup_boot_pin(&iox);
 +    let is_down = || iox.get_gpio_pin_value(port, pin) == IoxValue::Low;
++    let new_line = || critical_section::with(|cs| crate::USB_RX.borrow(cs).borrow().contains(&b'\r'));
 +    let mut waited = 0;
 +    let mut steady = |want_down: bool| {
 +        let mut same = 0;
@@ -133,14 +139,20 @@ index 000000000..ca23c083f
 +            if waited >= WAIT_TICKS {
 +                return Err("nobody pressed the button");
 +            }
++            if new_line() {
++                return Ok(false);
++            }
 +            same = if is_down() == want_down { same + 1 } else { 0 };
 +            crate::platform::delay(1);
 +            waited += 1;
 +        }
-+        Ok(())
++        Ok(true)
 +    };
-+    let pressed = steady(false).and_then(|_| steady(true));
-+    if pressed.is_ok() {
++    let pressed = match steady(false) {
++        Ok(true) => steady(true),
++        other => other,
++    };
++    if pressed == Ok(true) {
 +        // Wait for the release, then give the computer a moment to find the board again.
 +        let mut held = 0;
 +        while is_down() && held < 10_000 {
@@ -209,7 +221,7 @@ index 000000000..ca23c083f
 +    Ok(seed)
 +}
 diff --git a/baremetal/src/main.rs b/baremetal/src/main.rs
-index fc7ab3016..109339d85 100644
+index fc7ab3016..fd99c0af4 100644
 --- a/baremetal/src/main.rs
 +++ b/baremetal/src/main.rs
 @@ -4,6 +4,8 @@
@@ -221,6 +233,21 @@ index fc7ab3016..109339d85 100644
  
  mod platform;
  mod repl;
+@@ -177,7 +179,13 @@ pub unsafe extern "C" fn rust_entry() -> ! {
+         // return control to hard-wired serial port when USB is disconnected
+         if new_portsc != portsc {
+             portsc = new_portsc;
+-            if glue::is_disconnected(portsc) && new_usb_state == UsbDeviceState::Configured {
++            // The approval board has no other port, so it never stops listening on USB. Here it would never come back:
++            // the driver still says "Configured" after the link is gone, and the check above waits for a change. On
++            // dabao, a press on PROG cuts the link, so one press at the wrong moment made the board deaf.
++            if cfg!(not(feature = "approval-board"))
++                && glue::is_disconnected(portsc)
++                && new_usb_state == UsbDeviceState::Configured
++            {
+                 crate::println_d!("USB disconnected!");
+                 USB_CONNECTED.store(false, core::sync::atomic::Ordering::SeqCst);
+             }
 diff --git a/baremetal/src/platform/bao1x/usb/handlers.rs b/baremetal/src/platform/bao1x/usb/handlers.rs
 index ddf29338e..447ac24cd 100644
 --- a/baremetal/src/platform/bao1x/usb/handlers.rs

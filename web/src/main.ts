@@ -7,12 +7,15 @@ import './guard.css';
 import { NETWORKS, TESTNET, type PlannedCall } from '@blast-radius/engine';
 import { DEPLOYED, type Town } from '@blast-radius/lock';
 import demo from './demo-town.json';
+import { BoardSign } from './board-sign.js';
 import { Desk } from './desk.js';
 import { $ } from './dom.js';
 import { GuardRoom } from './guard-room.js';
 import { Lab, type Job } from './lab.js';
 import { LockRoom } from './lock-room.js';
 import { PracticeRoom } from './practice-room.js';
+import { RealLockRoom, type Crew } from './real-lock-room.js';
+import { canUseBoard } from './serial-board.js';
 import { CODE_NAME, type CodeName } from './words.js';
 
 const lab = new Lab();
@@ -44,6 +47,11 @@ async function test(job: Job): Promise<void> {
   if (report && !moved) showVerdict();
 }
 
+const testOnStage = (job: Job) => {
+  $('#stage').scrollIntoView();
+  void test(job);
+};
+
 const crates = $<HTMLFormElement>('#crates');
 const chosen = () => {
   const code = new FormData(crates).get('code') as CodeName | 'sabotage';
@@ -62,16 +70,53 @@ $<HTMLFormElement>('#own-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const form = new FormData(event.target as HTMLFormElement);
   const network = NETWORKS[form.get('network') as string]!;
-  $('#stage').scrollIntoView();
-  void test({ network, contract: String(form.get('contract')).trim(), newCode: String(form.get('code')).trim() || 'sabotage' });
+  testOnStage({ network, contract: String(form.get('contract')).trim(), newCode: String(form.get('code')).trim() || 'sabotage' });
 });
 
-new LockRoom($<HTMLElement>('#lock-room'), lab);
+/** The address of the page leads back to what is shown, so the owner can keep it as a bookmark. */
+const remember = (name: 'project' | 'lock', value: string, place: string) => {
+  const query = new URLSearchParams(location.search);
+  query.set(name, value);
+  history.replaceState(null, '', `?${query.toString().replaceAll('%2F', '/')}#${place}`);
+};
 
+// A press on the real button goes to the first of them that can use it. The sign in the corner takes the rest.
 const desk = new Desk();
-new PracticeRoom($<HTMLElement>('#practice-room'), desk);
 const guard = new GuardRoom($<HTMLElement>('#guard-room'), desk);
-$<HTMLFormElement>('#guard-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  guard.show(String(new FormData(event.target as HTMLFormElement).get('project')));
+const lockForm = $<HTMLFormElement>('#lock-form');
+const realLock = new RealLockRoom($<HTMLElement>('#real-lock-room'), desk, testOnStage, (lock) => {
+  lockForm.querySelector('input')!.value = lock;
+  $<HTMLDetailsElement>('#new-lock').open = false;
+  remember('lock', lock, 'real-lock');
 });
+new LockRoom($<HTMLElement>('#lock-room'), lab, desk);
+new PracticeRoom($<HTMLElement>('#practice-room'), desk);
+new BoardSign($<HTMLElement>('#board-sign'), desk);
+
+const guardForm = $<HTMLFormElement>('#guard-form');
+guardForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const project = String(new FormData(guardForm).get('project')).trim();
+  remember('project', project, 'real');
+  guard.show(project);
+});
+lockForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  realLock.show(String(new FormData(lockForm).get('lock')).trim());
+});
+const newLock = $<HTMLFormElement>('#new-lock-form');
+newLock.querySelector<HTMLButtonElement>('[data-needs-board]')!.hidden = !canUseBoard;
+newLock.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const crew = Object.fromEntries([...new FormData(newLock)].map(([name, value]) => [name, String(value).trim()])) as unknown as Crew;
+  realLock.make(crew, (event.submitter as HTMLButtonElement | null)?.value === 'dabao');
+});
+
+const asked = new URLSearchParams(location.search);
+for (const [name, form, room] of [['project', guardForm, guard], ['lock', lockForm, realLock]] as const) {
+  const value = asked.get(name);
+  if (!value) continue;
+  form.closest('details')!.open = true;
+  form.querySelector('input')!.value = value;
+  room.show(value);
+}

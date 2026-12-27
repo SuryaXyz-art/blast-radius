@@ -4,18 +4,20 @@ import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
-import { Gate, Sender } from '@blast-radius/lock';
+import { fund, Gate, NOT_LOCKED, obedience, Sender } from '@blast-radius/lock';
 import { BlastError, crashTest, hashPlan, NETWORKS, replay, TESTNET, type CrashTestOptions, type CustomCall, type PlannedCall, type Recording, type Report } from '@blast-radius/engine';
 import { guard } from './guard.js';
 import { painter, printReport, type Paint } from './print.js';
 
 const HELP = `
-Blast Radius: crash-test a Stellar contract upgrade on live data. Nothing is ever sent, except by "witness".
+Blast Radius: crash-test a Stellar contract upgrade on live data. Only "propose" and "witness" send something.
 
   stellar-blast <contract> --code <hash>      test code that is already uploaded
   stellar-blast <contract> --wasm <file>      test a local file (upload it first)
   stellar-blast <contract> --sabotage         test broken code, to see the alarm work
   stellar-blast --demo                        replay a recorded run, no internet needed
+  stellar-blast propose <gate> <contract> --code <hash> --json <file>
+                                              propose new code at an approval lock (testnet)
   stellar-blast witness <gate> --plan <file>  be a witness for an approval lock (testnet)
   stellar-blast guard <owner/name> --book <address>
                                               did the owner press for every change on GitHub?
@@ -34,7 +36,8 @@ Options
   --commit <sha>         check this commit, not the newest one
   --help
 
-A witness signs with the key in the WITNESS_SECRET environment variable, and only when nothing breaks.
+The developer proposes with the key in the PROPOSER_SECRET environment variable, a witness signs with the one in
+WITNESS_SECRET. Both only do it when nothing breaks.
 "guard" uses GITHUB_TOKEN if there is one, because GitHub answers only 60 questions per hour without it.
 
 Exit code: 0 holds, 1 breaks, 2 needs a person or no verdict, 3 could not run. For "guard": 0 approved, 1 not approved.
@@ -88,13 +91,49 @@ async function readPlan(path: string): Promise<PlannedCall[]> {
   return plan as PlannedCall[];
 }
 
+function secretKey(name: string, who: string): Keypair {
+  const secret = process.env[name];
+  if (!secret || !StrKey.isValidEd25519SecretSeed(secret)) throw new BlastError('BAD_INPUT', `Put the secret key of the ${who} in ${name}.`);
+  return Keypair.fromSecret(secret);
+}
+
+/** Everything here is on testnet, so a new key gets its play money by itself. */
+async function giveMoney(sender: Sender, address: string): Promise<void> {
+  if (!(await sender.account(address))) await fund(address);
+}
+
+/** Crash-tests new code, and proposes it at the lock only if nothing breaks. */
+async function propose(gateId: string | undefined, options: CrashTestOptions, saveTo: string | undefined, paint: Paint): Promise<number> {
+  if (!gateId || !StrKey.isValidContract(gateId)) throw new BlastError('BAD_INPUT', 'Give the address of the lock and of the contract.', 'See --help.');
+  if (!saveTo) throw new BlastError('BAD_INPUT', 'Say where to save the report with --json. Both witnesses need it.');
+  const key = secretKey('PROPOSER_SECRET', 'developer');
+  const sender = new Sender(TESTNET);
+  const gate = new Gate(sender, gateId);
+  const { admin } = await gate.config();
+  if (admin !== key.publicKey()) throw new BlastError('BAD_INPUT', `Only ${admin} may propose at this lock.`);
+  const { state } = await obedience(sender, options.contract, gateId);
+  if (state !== 'obeys') throw new BlastError('BAD_INPUT', NOT_LOCKED[state]);
+  const report = await crashTest(options);
+  if (process.stderr.isTTY) process.stderr.write('\r\x1b[K');
+  console.log(printReport(report, paint, false));
+  if (report.outcome !== 'holds') {
+    console.log('Not proposed. Nothing was sent.');
+    return EXIT[report.outcome];
+  }
+  await writeFile(saveTo, `${JSON.stringify(report, null, 2)}\n`);
+  await giveMoney(sender, admin);
+  const { id, hash } = await gate.propose(key, report.contract, report.newCode, report.testsHash);
+  console.log(`Proposal ${id} is open for one day. Transaction ${hash}\nNow each witness needs ${saveTo} and runs: stellar-blast witness ${gateId} --plan ${saveTo}`);
+  return 0;
+}
+
 /** Runs the tests of the open proposal on this computer, and passes it only if nothing breaks. */
 async function witness(gateId: string | undefined, planFile: string | undefined, paint: Paint): Promise<number> {
   if (!gateId || !StrKey.isValidContract(gateId) || !planFile) throw new BlastError('BAD_INPUT', 'Give the address of the lock and the test plan.', 'See --help.');
-  const secret = process.env['WITNESS_SECRET'];
-  if (!secret || !StrKey.isValidEd25519SecretSeed(secret)) throw new BlastError('BAD_INPUT', 'Put the secret key of the witness in WITNESS_SECRET.');
+  const key = secretKey('WITNESS_SECRET', 'witness');
   const plan = await readPlan(planFile);
-  const gate = new Gate(new Sender(TESTNET), gateId);
+  const sender = new Sender(TESTNET);
+  const gate = new Gate(sender, gateId);
   const proposal = await gate.open();
   if (!proposal) throw new BlastError('NOT_FOUND', 'This lock has no open proposal.');
   if (hashPlan(plan) !== proposal.testsHash) throw new BlastError('BAD_INPUT', 'This test plan is not the one in the proposal.');
@@ -104,7 +143,8 @@ async function witness(gateId: string | undefined, planFile: string | undefined,
     console.log(`Not passed. The witness signed nothing.`);
     return EXIT[report.outcome];
   }
-  const { hash } = await gate.witness(Keypair.fromSecret(secret), proposal, report);
+  await giveMoney(sender, key.publicKey());
+  const { hash } = await gate.witness(key, proposal, report);
   console.log(`Passed proposal ${proposal.id}. Transaction ${hash}`);
   return 0;
 }
@@ -130,13 +170,14 @@ async function main(argv: string[]): Promise<number> {
   if (positionals[0] === 'witness') return witness(positionals[1], values.plan, paint);
   if (positionals[0] === 'guard') return guard(positionals[1], values.book, values.commit, paint);
 
-  const [contract, ...extra] = positionals;
+  const proposing = positionals[0] === 'propose';
+  const [contract, ...extra] = proposing ? positionals.slice(2) : positionals;
   if (!contract || extra.length > 0) throw new BlastError('BAD_INPUT', 'Give exactly one contract address.', 'See --help.');
   if ([values.code, values.wasm, values.sabotage].filter(Boolean).length !== 1) {
     throw new BlastError('BAD_INPUT', 'Choose one of --code, --wasm or --sabotage.', 'See --help.');
   }
 
-  const known = NETWORKS[values.network];
+  const known = proposing ? TESTNET : NETWORKS[values.network];
   if (!known) throw new BlastError('BAD_INPUT', `Unknown network "${values.network}".`, 'Use mainnet or testnet.');
   const network = {
     ...known,
@@ -165,6 +206,7 @@ async function main(argv: string[]): Promise<number> {
     },
   };
 
+  if (proposing) return propose(positionals[1], options, values.json, paint).finally(() => status(''));
   const report = await crashTest(options).finally(() => status(''));
   console.log(printReport(report, paint, values.all ?? false));
   if (values.json) {

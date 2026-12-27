@@ -18,6 +18,8 @@ export interface Change {
   number: number;
   title: string;
   author: string;
+  /** Its newest commit. */
+  sha: string;
   url: string;
   /**
    * Shows exactly this step on GitHub. The page of the pull request always shows the newest version, so somebody could
@@ -72,6 +74,9 @@ const EMPTY_FILE = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
 /** Without a login, GitHub answers 60 questions per hour. These limits leave room for a few looks. */
 const MOST_PULLS = 6;
 const MOST_COMMITS = 8;
+/** Questions that the small looks leave over for a full one, and the shortest break between two of them. */
+const SPARE = 15;
+const SHORTEST_BREAK = 60_000;
 
 /** Accepts "owner/name" and every address on github.com that starts with it. */
 export function projectName(input: string): string {
@@ -82,8 +87,14 @@ export function projectName(input: string): string {
 
 interface ApiRepo { id: number; full_name: string; default_branch: string; html_url: string }
 
+const pullsOf = (name: string, branch: string) => `/repos/${name}/pulls?state=open&base=${branch}&per_page=${MOST_PULLS + 1}`;
+const rulesOf = (name: string, branch: string) => `/repos/${name}/rules/branches/${branch}?per_page=100`;
+
 /** Only reads. On the page it has no token, so it sees public projects and can't change anything on GitHub. */
 export class GitHub {
+  private left = 60;
+  private resetAt = 0;
+
   constructor(private readonly api = 'https://api.github.com', private readonly files = 'https://raw.githubusercontent.com', private readonly token?: string) {}
 
   /** The last changes before a commit, or before now, in the main branch. */
@@ -93,18 +104,41 @@ export class GitHub {
     return { name: repo.full_name, done: mainLine(commits, repo.id) };
   }
 
+  /** How long to wait before the next look, so that the questions of this hour are enough. */
+  get pause(): number {
+    const time = Math.max(this.resetAt - Date.now(), 0);
+    return Math.max(SHORTEST_BREAK, this.left > SPARE ? time / (this.left - SPARE) : time);
+  }
+
+  /**
+   * Looks again, and gives back the same object when nothing is new. That costs one question.
+   * A thorough look costs three. It also notices what got into the main branch, and whether GitHub still obeys the guard.
+   */
+  async refresh(project: Project, thorough: boolean): Promise<Project> {
+    const [name, branch] = [project.name, encodeURIComponent(project.branch)];
+    const [pulls, commits, rules] = await Promise.all([
+      this.get<ApiPull[]>(pullsOf(name, branch)),
+      thorough ? this.get<ApiCommit[]>(`/repos/${name}/commits?sha=${branch}&per_page=1`) : null,
+      thorough && project.guard ? this.get<ActiveRule[]>(rulesOf(name, branch)) : null,
+    ]);
+    const list = (all: { number: number; sha: string }[]) => all.map(({ number, sha }) => `${number} ${sha}`).join();
+    const same = list(pulls.slice(0, MOST_PULLS).map(({ number, head }) => ({ number, sha: head.sha }))) === list(project.waiting)
+      && (!commits || commits[0]?.sha === project.done[0]?.sha) && (!rules || isEnforced(rules) === project.enforced);
+    return same ? project : this.project(name);
+  }
+
   async project(input: string): Promise<Project> {
     const repo = await this.get<ApiRepo>(`/repos/${projectName(input)}`);
     const [name, branch] = [repo.full_name, encodeURIComponent(repo.default_branch)];
     const [pulls, commits] = await Promise.all([
-      this.get<ApiPull[]>(`/repos/${name}/pulls?state=open&base=${branch}&per_page=${MOST_PULLS + 1}`),
+      this.get<ApiPull[]>(pullsOf(name, branch)),
       this.get<ApiCommit[]>(`/repos/${name}/commits?sha=${branch}&per_page=40`),
     ]);
     const [guard, waiting] = await Promise.all([
       this.guardFile(name, commits[0]!.sha),
       Promise.all(pulls.slice(0, MOST_PULLS).map((pull) => this.change(repo, pull))),
     ]);
-    const enforced = guard !== null && isEnforced(await this.get<ActiveRule[]>(`/repos/${name}/rules/branches/${branch}?per_page=100`));
+    const enforced = guard !== null && isEnforced(await this.get<ActiveRule[]>(rulesOf(name, branch)));
     return {
       id: repo.id, name, branch: repo.default_branch, url: repo.html_url, guard, enforced,
       waiting, more: pulls.length > MOST_PULLS, done: mainLine(commits, repo.id),
@@ -118,7 +152,7 @@ export class GitHub {
       // GitHub lists the first 250 commits only.
       ?? { commit: await this.get<ApiCommit['commit']>(`/repos/${name}/git/commits/${sha}`) };
     return {
-      number: pull.number, title: pull.title, author: pull.user?.login ?? 'somebody', url: pull.html_url,
+      number: pull.number, title: pull.title, author: pull.user?.login ?? 'somebody', sha, url: pull.html_url,
       readUrl: `${url}/compare/${compare.base_commit.sha}...${sha}`, behind: compare.behind_by > 0,
       step: { project, from: compare.base_commit.commit.tree.sha, to: newest.commit.tree.sha },
       files: (compare.files ?? []).map((file) => ({
@@ -149,12 +183,13 @@ export class GitHub {
     const answer = await this.fetch(`${this.api}${path}`, {
       headers: { accept: 'application/vnd.github+json', ...(this.token ? { authorization: `Bearer ${this.token}` } : {}) }, cache: 'no-cache',
     });
+    const [left, reset] = ['x-ratelimit-remaining', 'x-ratelimit-reset'].map((name) => Number(answer.headers.get(name)));
+    if (reset) [this.left, this.resetAt] = [left!, reset * 1000];
     if (answer.ok) return await answer.json() as T;
     if (answer.status === 404) throw new Error("GitHub has no public project with this name. This page can't see private projects.");
     if (answer.status === 409) throw new Error('This project is still empty.');
     if (answer.status === 422) throw new Error('GitHub does not know this commit.');
-    const reset = Number(answer.headers.get('x-ratelimit-reset'));
-    if ((answer.status === 403 || answer.status === 429) && reset > 0) {
+    if ((answer.status === 403 || answer.status === 429) && reset) {
       const time = new Date(reset * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       throw new Error(`GitHub answers only 60 questions per hour without a login. Try again at ${time}.`);
     }

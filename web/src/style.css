@@ -200,7 +200,7 @@ footer { padding: 1.4rem var(--side); border-top: 2px solid var(--ink); color: v
   .tests li { grid-template-columns: minmax(0, 1fr); }
   #facts dl { grid-template-columns: minmax(0, 1fr); }
   .bolt { grid-template-columns: 3.5rem minmax(0, 1fr); }
-  .bolt button { grid-column: 2; justify-self: start; }
+  .bolt > :nth-child(3) { grid-column: 2; justify-self: start; }
 }
 @media (max-width: 34rem) {
   .bar nav a:not(:nth-child(2)) { display: none; }

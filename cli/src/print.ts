@@ -75,7 +75,8 @@ export function printReport(report: Report, paint: Paint, showAll: boolean): str
 
   const total = report.coverage.reached.length + report.coverage.notReached.length;
   say();
-  say(paint('dim', `Tested ${report.coverage.reached.length} of ${total} functions, with calls from ${report.scanned.transactions} recent transactions.`));
+  const calls = report.scanned.toLedger === 0 ? 'the calls of the test plan' : `calls from ${report.scanned.transactions} recent transactions`;
+  say(paint('dim', `Tested ${report.coverage.reached.length} of ${total} functions, with ${calls}.`));
   say(paint('dim', 'A pass covers only the calls listed here. It does not prove that the code is safe.'));
   for (const note of report.notes) say(paint('dim', `Note: ${note}`));
   say();

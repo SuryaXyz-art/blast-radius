@@ -70,6 +70,26 @@
           Build your own copy on testnet and try to cheat. It takes about 30 seconds and uses play money.</p>
       </div>
       <div id="lock-room"></div>
+      <details class="real" id="real-lock">
+        <summary>Lock a real contract instead</summary>
+        <form class="ask" id="lock-form">
+          <label>Address of your lock <input name="lock" required spellcheck="false" autocomplete="off" placeholder="C…"></label>
+          <button class="go" type="submit">Show what is waiting</button>
+        </form>
+        <div id="real-lock-room"></div>
+        <details class="new-lock" id="new-lock">
+          <summary>Make a new lock</summary>
+          <form id="new-lock-form">
+            <p>For contracts on testnet with a function <code>upgrade(new_wasm_hash, operator)</code>, like the ones from OpenZeppelin.
+              You need three public addresses and no secrets. The
+              <a href="https://lab.stellar.org/account/create" target="_blank" rel="noopener">Stellar Laboratory</a> can make them.</p>
+            <label>Developer, who may propose <input name="admin" required spellcheck="false" autocomplete="off" placeholder="G…"></label>
+            <label>First witness <input name="witnessA" required spellcheck="false" autocomplete="off" placeholder="G…"></label>
+            <label>Second witness <input name="witnessB" required spellcheck="false" autocomplete="off" placeholder="G…"></label>
+            <div class="row"><button type="submit" value="dabao" data-needs-board>Make it for my Dabao</button><button type="submit" value="practice">Make it for a practice board</button></div>
+          </form>
+        </details>
+      </details>
     </section>
 
     <section class="guard" id="guard" aria-labelledby="guard-title">
@@ -81,7 +101,7 @@
       <div id="practice-room"></div>
       <details class="real" id="real">
         <summary>Guard a real GitHub project instead</summary>
-        <form id="guard-form">
+        <form class="ask" id="guard-form">
           <label>Your GitHub project <input name="project" required spellcheck="false" autocomplete="off" placeholder="owner/name"></label>
           <button class="go dark" type="submit">Show what is waiting</button>
         </form>
@@ -105,13 +125,14 @@
       <ul class="limits">
         <li>A pass covers only the calls that were tested. It doesn't replace an audit.</li>
         <li>Stellar's public servers remember about seven days. An app that was quiet for longer can be missed.</li>
-        <li>The lock is a testnet example. It has no way back if the board is lost.</li>
+        <li>The lock works on testnet only and was not audited. It has no way back if the board is lost.</li>
         <li>A thief with your whole GitHub account can switch the guard off there. But they can't fake a press,
           so the list above shows it, and the lock on Stellar stays closed.</li>
       </ul>
     </section>
   </main>
 
+  <p class="board-sign" id="board-sign" role="status" hidden></p>
   <footer><p>Blast Radius, for Stellar Hacks: Full Orbit. Real mainnet contracts are only simulated here. A result is not a finding against a project.</p></footer>
   <script type="module" src="/src/main.ts"></script>
 </body>

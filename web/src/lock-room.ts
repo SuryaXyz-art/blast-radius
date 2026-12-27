@@ -4,9 +4,10 @@ import {
   buildTown, DEPLOYED, Gate, newPeople, Refused, Sender, SoftwareBoard,
   type Board, type People, type Proposal, type Receipt, type Town, type TownStep,
 } from '@blast-radius/lock';
-import { el, explain } from './dom.js';
+import type { Desk, DeskUser } from './desk.js';
+import { el, explain, isInView } from './dom.js';
 import type { Lab } from './lab.js';
-import { canUseBoard, DabaoBoard, PRESS, type Moment } from './serial-board.js';
+import { canUseBoard } from './serial-board.js';
 import { CODE_NAME, type CodeName } from './words.js';
 
 const STEPS: Record<TownStep, string> = {
@@ -29,8 +30,13 @@ interface Room {
   finished: number | null;
 }
 
+/** One bolt of the lock. `action` stands next to it while it is closed. */
+export const bolt = (name: string, open: boolean, detail: string, action: HTMLElement | null) =>
+  el('li', { class: 'bolt', 'data-open': open }, el('span', { class: 'bar-metal', 'aria-hidden': 'true' }),
+    el('div', {}, el('b', {}, name), el('span', {}, open ? detail : 'Locked')), open ? null : action);
+
 /** The approval lock. Everything here is a real transaction on testnet, signed with keys made in this tab. */
-export class LockRoom {
+export class LockRoom implements DeskUser {
   private readonly sender = new Sender(TESTNET);
   private room: Room | null = null;
   private log: Entry[] = [];
@@ -38,9 +44,19 @@ export class LockRoom {
   private stamp: string | null = null;
   private built: TownStep[] = [];
 
-  constructor(private readonly root: HTMLElement, private readonly lab: Lab) {
+  constructor(private readonly root: HTMLElement, private readonly lab: Lab, private readonly desk: Desk) {
+    desk.join(this);
     this.restore();
     this.draw();
+  }
+
+  /** A press on the real button is as good as a click on "Ask for a press". The board then waits for the press that counts. */
+  boardPressed(): boolean {
+    const { room } = this;
+    const p = room?.proposal;
+    if (this.busy || !room || room.board !== this.desk.dabao || !p?.reportA || !p.reportB || p.boardApproved || !isInView(this.root)) return false;
+    this.sign(room);
+    return true;
   }
 
   private gate(room: Room): Gate {
@@ -72,7 +88,7 @@ export class LockRoom {
 
   private build(useDabao: boolean): void {
     // The browser only shows its device list right after a click, so this comes before everything else.
-    const board: Promise<Board> = useDabao ? DabaoBoard.connect((moment) => this.guide(moment)) : Promise.resolve(new SoftwareBoard());
+    const board: Promise<Board> = useDabao ? this.desk.connect() : Promise.resolve(new SoftwareBoard());
     void this.act(useDabao ? 'Choose the board in the list of your browser…' : 'Building your town…', async () => {
       const ready = await board;
       this.busy = 'Building your town…';
@@ -88,8 +104,8 @@ export class LockRoom {
     });
   }
 
-  private guide(moment: Moment): void {
-    this.busy = PRESS[moment];
+  private guide(text: string): void {
+    this.busy = text;
     this.draw();
   }
 
@@ -124,7 +140,7 @@ export class LockRoom {
       // The lock would refuse this too. Asking first saves a person a useless press on the button.
       if (!proposal.reportA || !proposal.reportB) throw new Refused(8, 'Two witnesses must pass the crash test first.');
       const digest = await this.gate(room).digest(proposal.id);
-      const signature = await room.board.sign(digest);
+      const signature = await this.desk.sign(room.board, digest, `proposal ${proposal.id}`, (text) => this.guide(text));
       this.done(`${room.board.name} approved exactly this proposal`, await this.gate(room).approve(room.people.owner, proposal.id, signature));
     });
   }
@@ -183,10 +199,6 @@ export class LockRoom {
 
   private drawDoor(room: Room): HTMLElement {
     const p = room.proposal;
-    const bolt = (name: string, open: boolean, detail: string, action: HTMLElement | null) =>
-      el('li', { class: 'bolt', 'data-open': open }, el('span', { class: 'bar-metal', 'aria-hidden': 'true' }),
-        el('div', {}, el('b', {}, name), el('span', {}, open ? detail : 'Locked')), open ? null : action);
-
     const opened = !p && room.finished !== null;
     return el('div', { class: 'door-wrap' },
       el('div', { class: 'door-side' },

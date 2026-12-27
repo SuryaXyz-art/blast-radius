@@ -47,7 +47,9 @@ export class Book {
       address: new Address(payer.publicKey()), wasmHash: bytes(DEPLOYED.codes.book) as never, constructorArgs: [xdr.ScVal.scvBytes(board)],
       salt: crypto.getRandomValues(new Uint8Array(32)) as never,
     }));
-    return { book: new Book(sender, scValToNative(receipt.value!) as string), receipt };
+    const book = new Book(sender, scValToNative(receipt.value!) as string);
+    book.key = board; // another server of Stellar may need a few seconds to know the new book
+    return { book, receipt };
   }
 
   /** Public key of the only board that can approve here. */
@@ -71,10 +73,12 @@ export class Book {
       key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Step'), xdr.ScVal.scvBytes(this.digest(step))]),
       durability: xdr.ContractDataDurability.persistent,
     })));
-    const { entries } = await this.sender.api.getLedgerEntries(...places);
+    const names = places.map((place) => place.toXdr('base64'));
+    // A change that was taken back and came in again is the same step twice. Stellar refuses a question that names an entry twice.
+    const { entries } = await this.sender.api.getLedgerEntries(...new Map(names.map((name, i) => [name, places[i]!])).values());
     const found = new Map(entries.map((entry) => [entry.key.toXdr('base64'), entry.val]));
     return steps.map((step, i) => {
-      const data = found.get(places[i]!.toXdr('base64'));
+      const data = found.get(names[i]!);
       if (data?.type !== 'contractData') return null;
       const { at, signature } = scValToNative(data.contractData.val) as { at: bigint; signature: Uint8Array };
       return board.verify(this.digest(step) as never, signature as never) ? { at: new Date(Number(at) * 1000), signature } : null;

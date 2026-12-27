@@ -1,6 +1,6 @@
 import { Refused } from '@blast-radius/lock';
 import type { Desk } from './desk.js';
-import { el, explain } from './dom.js';
+import { el, explain, isInView } from './dom.js';
 
 export interface Stamp { title: string; text: string; action?: { label: string; run: () => void } }
 
@@ -14,7 +14,19 @@ export abstract class Room {
   protected stamp: Stamp | null = null;
   protected problem: string | null = null;
 
-  constructor(private readonly root: HTMLElement, protected readonly desk: Desk) {}
+  constructor(protected readonly root: HTMLElement, protected readonly desk: Desk) {}
+
+  /** A press on the real button means what the person is looking at. */
+  protected get inView(): boolean {
+    return isInView(this.root);
+  }
+
+  /** Somebody pressed, and more than one thing is waiting. To choose one here could let a stranger's change slip in. */
+  protected askWhich(count: number): void {
+    this.stamp = null;
+    this.problem = `Your Dabao works: I felt that press. But ${count} changes are waiting. Click "Approve with the button" at the one that you want, then press again.`;
+    this.draw();
+  }
 
   protected abstract content(): (Node | null)[];
 
@@ -50,10 +62,10 @@ export abstract class Room {
     return el('p', { class: 'guard-status', role: 'status' }, this.busy ?? this.problem ?? '');
   }
 
-  protected drawStamp(): HTMLElement | null {
-    if (!this.stamp) return null;
-    const { title, text, action } = this.stamp;
-    return el('p', { class: 'stamp', role: 'alert' }, el('b', {}, title), el('span', {}, text), action ? this.button('accept', action.label, action.run) : null);
+  protected drawStamp(stamp = this.stamp): HTMLElement | null {
+    if (!stamp) return null;
+    const { title, text, action } = stamp;
+    return el('p', { class: 'stamp', role: 'alert' }, el('b', {}, title), el('span', {}, text), action ? this.button(`${this.root.id}-accept`, action.label, action.run) : null);
   }
 
   protected button(id: string, label: string, onclick: () => void, kind = ''): HTMLElement {

@@ -21,6 +21,12 @@ export const $ = <T extends Element>(selector: string): T => {
   return found;
 };
 
+/** Is a good part of this on the screen right now? */
+export function isInView(node: Element): boolean {
+  const { top, bottom, height } = node.getBoundingClientRect();
+  return height > 0 && bottom > 80 && top < innerHeight - 80;
+}
+
 export const short = (id: string) => (id.length > 14 ? `${id.slice(0, 5)}…${id.slice(-4)}` : id);
 
 /** One sentence that a person can act on. */
@@ -32,5 +38,6 @@ export function explain(error: unknown): string {
     const hint = (error as { hint?: string }).hint;
     return hint ? `${error.message} ${hint}` : error.message;
   }
-  return String(error);
+  const message = (error as { message?: unknown } | null)?.message;
+  return typeof message === 'string' ? message : 'Something went wrong. Try again.';
 }

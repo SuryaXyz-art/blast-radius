@@ -68,6 +68,8 @@ The gate is a contract that becomes the admin of your contract. It allows an upg
 
 ![The lock with three bolts. A witness refused the bad code.](docs/lock.jpg)
 
+**For your own contract**, on testnet: open **Lock a real contract instead** on the page. Three public addresses and your board are enough to make a lock, and nobody types a secret into the page. Then the page shows live how far a proposal is, and tells you when it is your turn to press. [How it works](#use-it-on-your-contract)
+
 ### 3. The GitHub guard
 
 The lock protects the contract. The guard protects the code that it is made from: nothing enters the main branch of a GitHub project until its owner presses **the same button**.
@@ -81,6 +83,8 @@ The lock protects the contract. The guard protects the code that it is made from
 
 The page has a small shop to try this without a GitHub account. The page plays GitHub there, but the signatures and the approval book are real. It works with a drawn board or with a real Dabao.
 
+For a real project, the page keeps itself up to date. It can send you a message when somebody opens or changes a pull request, when something got in without a press, and when the guard or its rule is gone.
+
 | Somebody tries to | What happens |
 |---|---|
 | merge with a stolen account | GitHub refuses, because nobody pressed |
@@ -92,7 +96,7 @@ The page has a small shop to try this without a GitHub account. The page plays G
 
 <details><summary>Guard your own project</summary>
 
-On the page, go to **GitHub guard**, open **Guard a real GitHub project instead**, type your project and follow the four steps. The project must be public, because the page reads GitHub without a login.
+On the page, go to **GitHub guard**, open **Guard a real GitHub project instead**, type your project and follow the four steps. The project must be public, because the page reads GitHub without a login. The address of the page then leads back to your project, so you can keep it as a bookmark.
 
 A computer that publishes the project can ask before it starts:
 
@@ -106,6 +110,8 @@ It exits with 1 when a change has no press. Give it the address of the approval 
 ### 4. The board
 
 A [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao) makes its own key and signs only after somebody presses its button. The lock and the guard use the same board. Our firmware accepts three commands and nothing else. The page talks to it over USB, straight from Chrome or Edge. Without a board, the page uses a software stand-in. See [firmware/](firmware/README.md).
+
+You allow the board once, and from then on the page finds it by itself. When exactly one thing waits for you, no click is needed: press, and the page shows what is waiting. Only the next press signs it.
 
 ## Proof
 
@@ -127,6 +133,15 @@ A [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao) makes its own key a
 | The vault behind it | [`CAWSJK…G7WQ`](https://stellar.expert/explorer/testnet/contract/CAWSJKDWYQB2O4IEIHY22HIMNGKJDJLUTREFUUSIORMBCOG3X6ZVG7WQ) |
 | Second witness, from the command line | [transaction](https://stellar.expert/explorer/testnet/tx/9aa96b936cbf01c3083358f189fba4986bc3d38927e2133376db1be0a27d6bae) |
 | The upgrade, after two witnesses and a signature | [transaction](https://stellar.expert/explorer/testnet/tx/f7f0249fca3f48d48cb73ab4738a86a86e7beac6793944834e1726d018eb52dc) |
+
+**A lock for a contract of your own**, with `npm run lock-check`. A developer and two witnesses use only the command line, and both witnesses pass the code in the same moment. The board is the software stand-in. One such run:
+
+| Step | On testnet |
+|---|---|
+| The lock, made from public addresses | [`CD7U2C…QAYJ`](https://stellar.expert/explorer/testnet/contract/CD7U2C4TS7A3PNMKUI3ABVSEZHLPOMUHVOYMDIG3OL4U4YWUOMLDQAYJ) |
+| The contract that obeys only this lock | [`CAQ4NU…RL65`](https://stellar.expert/explorer/testnet/contract/CAQ4NUFCDM7ZIG7E7LKQKBAYQARJV2NRLPVZPV3VCGBW7KQLEF2ARL65) |
+| The owner approves | [transaction](https://stellar.expert/explorer/testnet/tx/eea7485225e8e87b1e327500af39ebd56b3f874b61146a43e12933b18efdce10) |
+| The contract is upgraded | [transaction](https://stellar.expert/explorer/testnet/tx/3f9b1f295c6cf719561d7673e64f7447595c2de7a5c09643b08cd55aac7064d6) |
 
 **The GitHub guard**, with `npm run guard-check`. It runs 12 checks, and nine of them try to cheat. The guard program, the approval book and testnet are real, and only GitHub is a stand-in, so nobody needs an account. One such run:
 
@@ -174,13 +189,25 @@ Real calls get old, so add the ones you care about. Values use the names from th
 ```
 </details>
 
-<details><summary>Be the second witness, on another computer or in GitHub Actions</summary>
+<details><summary>Lock your contract, on testnet</summary>
 
-```bash
-WITNESS_SECRET=S… npm run blast -- witness <gate> --plan report.json
-```
+The lock fits contracts with a function `upgrade(new_wasm_hash, operator)`, like the ones from OpenZeppelin.
 
-It repeats exactly the calls of the proposal and signs only if nothing breaks. [.github/workflows/witness.yml](.github/workflows/witness.yml) does the same on GitHub's computers.
+1. On the page, open **Lock a real contract instead**, then **Make a new lock**. It needs your board and the public addresses of three people: a developer and two witnesses.
+2. Make the lock the admin of your contract: when you deploy it, or later with the function that your contract has for that.
+3. The developer uploads the new code and proposes it. This runs the crash test first. If something breaks, nothing is proposed.
+
+   ```bash
+   PROPOSER_SECRET=S… npm run blast -- propose <lock> <contract> --code <hash> --json report.json
+   ```
+4. Each witness repeats exactly the same calls on another computer, and signs only if nothing breaks. [.github/workflows/witness.yml](.github/workflows/witness.yml) does that on GitHub's computers.
+
+   ```bash
+   WITNESS_SECRET=S… npm run blast -- witness <lock> --plan report.json
+   ```
+5. The page shows all of this live. The owner reads the proposal, presses the button and opens the lock.
+
+In PowerShell, write the secret like this: `$env:WITNESS_SECRET='S…'; npm run blast -- witness …`
 </details>
 
 ## How it is built
@@ -223,6 +250,7 @@ Good places to start reading: [engine/src/crash-test.ts](engine/src/crash-test.t
 ```bash
 npm run check        # types and tests, offline
 npm run live-check   # crash test and lock on testnet, about 90 seconds
+npm run lock-check   # a lock for a contract of your own on testnet, about 70 seconds
 npm run guard-check  # the GitHub guard on testnet, about a minute
 ```
 
@@ -232,16 +260,17 @@ Contracts: `cd contracts && cargo test`, or `scripts/build-contracts.ps1` to tes
 
 - **Not audited, testnet only.** The code that sends transactions refuses to run on mainnet.
 - The lock has no emergency exit. If the board is lost, the contract can't be upgraded any more. A real version needs a slow recovery path.
-- In the page, the keys of both witnesses are in one browser tab, for practice. Separate witnesses use the command line or GitHub Actions.
+- In the practice lock, the keys of both witnesses are in one browser tab. A real lock never sees them: its witnesses use the command line or GitHub Actions.
+- The lock must be able to become the admin in one step. A contract whose new owner has to accept first does not fit yet.
 - The witnesses are trusted: the gate checks who they are, not whether they really ran the test.
 - The gate carries out the upgrade only, not the steps after it, such as `migrate`.
 - The Dabao has no screen, and its key is not encrypted. Somebody who takes the board can read it.
-- The board was tested with one Dabao, on one Windows PC.
+- The board was tested with one Dabao, on one Windows PC. Its program was improved on 27 December, after the run above.
 - The guard can't be stronger than GitHub. The owner can switch it off, and so can a thief with the owner's account. Somebody who may push branches to the project can also set a false green mark with a workflow of their own. But only the board can write into the approval book. The page and `stellar-blast guard` read that book, not GitHub's mark.
 - The guard covers the main branch, not tags and releases. It looks at the last eight changes, and it does not notice when the whole history is set back to an older version that was approved.
 - The board can't show which change it signs, so a virus on the owner's computer could ask for a press for another one. The page and Stellar show afterwards which gate has opened.
 - The page is hosted on GitHub too, so a thief with that account could change it. For a real project, press from a copy of the page on your own computer.
-- An approval names a version by Git's own fingerprint, which is SHA-1. It stays on Stellar for about 180 days unless somebody renews it. Testnet is also wiped from time to time.
+- An approval names a version by Git's own fingerprint, which is SHA-1. It stays on Stellar for about 180 days unless somebody renews it. Testnet is also wiped from time to time. Then a project needs a new book: switch the rule off, take the guard file out, and set the guard up again.
 - A pass covers only the calls that were tested. It does not replace an audit.
 - Stellar's public servers remember about seven days. A quieter app can be missed, and so can a call without any event.
 - Contracts with a delay before upgrades, and Protocol 28 fleets, are refused with a clear message.

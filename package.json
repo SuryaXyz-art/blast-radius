@@ -23,6 +23,7 @@
     "blast": "node cli/dist/main.js",
     "demo": "npm run --silent build && node cli/dist/main.js --demo",
     "live-check": "npm run --silent build && node scripts/live-check.mjs",
+    "lock-check": "npm run --silent build && node scripts/lock-check.mjs",
     "guard-check": "npm run --silent build && node scripts/guard-check.mjs",
     "web": "npm run --silent build && npm run dev -w web",
     "build:web": "npm run --silent build && npm run build -w web"

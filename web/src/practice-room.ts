@@ -1,11 +1,11 @@
 import type { Book } from '@blast-radius/guard';
 import { Refused, SoftwareBoard, type Board } from '@blast-radius/lock';
-import { DrawnBoard, type Desk, type Press } from './desk.js';
+import { DrawnBoard, OtherBoard, type Desk, type DeskUser, type Press } from './desk.js';
 import { el } from './dom.js';
 import { board as drawBoard, lane } from './guard-drawings.js';
 import { PracticeProject, type Change } from './practice-project.js';
 import { onStellar, Room, WHEN } from './room.js';
-import { canUseBoard, PRESS } from './serial-board.js';
+import { canUseBoard } from './serial-board.js';
 
 /** Where the person clicked: at the board, at the thief's buttons, or at a pull request. The answer appears right there. */
 type Place = 'desk' | 'thief' | number;
@@ -13,16 +13,46 @@ type Place = 'desk' | 'thief' | number;
 const nameOf = ({ step }: Change) => `${step.from}-${step.to}`;
 
 /** The gate, ready to try. The page only plays GitHub here. The signatures and the approval book on Stellar are real. */
-export class PracticeRoom extends Room {
+export class PracticeRoom extends Room implements DeskUser {
   private shop = new PracticeProject();
   private board: Board = this.drawnBoard();
   private book: Book | null = null;
   private readonly presses = new Map<string, Press>();
   private place: Place = 'desk';
+  /** The person wants the drawing, although a real board is here. */
+  private drawing = false;
 
   constructor(root: HTMLElement, desk: Desk) {
     super(root, desk);
+    desk.join(this);
+    this.boardChanged();
+  }
+
+  private get closed(): Change[] {
+    return this.shop.waiting.filter((change) => !this.presses.has(nameOf(change)));
+  }
+
+  /** A real board on the desk beats a drawing. So nobody has to tell the page that it is there. */
+  boardChanged(): void {
+    const { dabao, link } = this.desk;
+    if (dabao && link === 'ready' && dabao !== this.board && !this.drawing) {
+      if (this.board instanceof DrawnBoard && this.board.waits) return this.board.waits.swap(Promise.resolve(dabao));
+      if (!this.busy && this.presses.size === 0 && this.shop.landed.length === 0) {
+        this.renew(dabao);
+        this.openBook().then(() => this.draw(), () => {}); // now, so that the first press does not have to wait
+      }
+    }
     this.draw();
+  }
+
+  /** With one closed gate, a press is as good as a click. The board then waits for the press that counts. */
+  boardPressed(): boolean {
+    const [only, ...others] = this.closed;
+    if (this.busy || !only || this.board !== this.desk.dabao || !this.inView) return false;
+    this.place = 'desk';
+    if (others.length > 0) this.askWhich(others.length + 1);
+    else this.ask(only);
+    return true;
   }
 
   private drawnBoard(): DrawnBoard {
@@ -35,39 +65,66 @@ export class PracticeRoom extends Room {
     void this.act(what, job);
   }
 
-  private async ownBook(): Promise<Book> {
-    if (!this.book) {
-      this.say('Opening your approval book on Stellar. This takes about ten seconds, but only once.');
-      this.book = await this.desk.openBook(this.board);
-    }
-    return this.book;
+  private async openBook(): Promise<Book> {
+    const { board } = this;
+    const book = await this.desk.openBook(board);
+    if (this.board === board) this.book = book;
+    return book;
+  }
+
+  /** The same, for somebody who is waiting for it. */
+  private async openedBook(): Promise<Book> {
+    if (!this.book) this.say("Opening your approval book on Stellar. This takes about ten seconds, but only once. Don't press yet.");
+    return this.openBook();
   }
 
   /** A new shop, because its guard obeys only one board. */
-  private startOver(board = this.board): void {
+  private renew(board: Board): void {
     if (board !== this.board) this.book = null;
     this.board = board;
     this.shop = new PracticeProject();
     this.presses.clear();
+  }
+
+  private startOver(board = this.board): void {
+    this.renew(board);
     this.stamp = this.problem = null;
     this.place = 'desk';
     this.draw();
   }
 
   private useDabao(): void {
+    this.drawing = false;
+    // The browser shows its device list only right after a click, so this comes before everything else.
     const board = this.desk.connect();
+    if (this.board instanceof DrawnBoard && this.board.waits) return this.board.waits.swap(board);
     this.at('desk', 'Choose the board in the list of your browser…', async () => {
       this.startOver(await board);
-      await this.ownBook();
+      await this.openedBook();
     });
   }
 
-  private ask(change: Change): void {
-    // After a lost connection the browser shows its device list again, and it does that only right after a click.
+  private useDrawing(): void {
+    this.drawing = true;
+    this.startOver(this.drawnBoard());
+  }
+
+  private ask({ number }: Change): void {
     const board = this.board instanceof DrawnBoard ? Promise.resolve(this.board) : this.desk.connect();
-    this.at(change.number, 'One moment…', async () => {
-      this.board = await board;
-      this.presses.set(nameOf(change), await this.desk.press(await this.ownBook(), this.board, change.step, (text) => this.say(text)));
+    this.at(number, 'One moment…', async () => {
+      const chosen = await board;
+      if (chosen !== this.board) this.renew(chosen);
+      for (;;) {
+        const change = this.shop.waiting.find((one) => one.number === number)!;
+        try {
+          this.presses.set(nameOf(change), await this.desk.press(await this.openedBook(), this.board, change.step, `#${number}`, (text) => this.say(text)));
+          return;
+        } catch (error) {
+          if (!(error instanceof OtherBoard)) throw error;
+          this.say('Choose the board in the list of your browser…');
+          this.renew(await error.board);
+        }
+      }
     });
   }
 
@@ -84,7 +141,7 @@ export class PracticeRoom extends Room {
 
   private signElsewhere(change: Change): void {
     this.at('thief', 'The thief signs with another board…', async () => {
-      await this.desk.press(await this.ownBook(), new SoftwareBoard(), change.step, (text) => this.say(text));
+      await this.desk.press(await this.openedBook(), new SoftwareBoard(), change.step, `#${change.number}`, (text) => this.say(text));
     });
   }
 
@@ -141,8 +198,10 @@ export class PracticeRoom extends Room {
 
   private drawDesk(): HTMLElement {
     if (!(this.board instanceof DrawnBoard)) {
-      return el('p', { class: 'row' }, el('b', {}, '✓ Only your Dabao opens this gate.'),
-        this.button('try-practice', 'Use the practice board', () => this.startOver(this.drawnBoard())));
+      const { link, trouble } = this.desk;
+      return el('p', { class: 'row' },
+        el('b', {}, link === 'ready' ? '✓ Your real Dabao is connected. Only it opens this gate.' : link === 'silent' ? trouble : 'Your Dabao is unplugged. Plug it in, and it goes on.'),
+        this.button('try-practice', 'Use a drawn board', () => this.useDrawing()));
     }
     if (canUseBoard) return this.button('try-dabao', 'Use my real Dabao', () => this.useDabao());
     return el('span', {}, 'With a real Dabao, use Chrome or Edge on a computer.');
@@ -161,20 +220,24 @@ export class PracticeRoom extends Room {
   private drawAction(change: Change): (Node | null)[] {
     const press = this.presses.get(nameOf(change));
     const here = this.place === change.number;
-    if (here && this.busy) {
-      if (this.board instanceof DrawnBoard && this.board.waits) {
-        const { press: push, leave } = this.board.waits;
-        const label = `Press PROG to approve #${change.number}`;
-        return [drawBoard(push, label), el('b', { role: 'status' }, `${label}.`), el('button', { type: 'button', id: 'try-leave', onclick: leave }, "Don't press")];
-      }
-      return [this.busy === PRESS.press ? drawBoard(null, '') : null, el('b', { role: 'status' }, this.busy)];
-    }
+    if (here && this.busy) return this.drawWaiting(change);
     if (press) {
       return [el('b', {}, `✓ Pressed on ${WHEN.format(press.at)}`), onStellar('tx', press.tx, 'See the transaction'),
         this.button(`try-merge-${change.number}`, 'Merge it', () => this.merge(change, change.number), 'press')];
     }
     return [here && this.problem ? el('span', { role: 'alert' }, this.problem) : null,
       this.button(`try-press-${change.number}`, 'Approve with the button', () => this.ask(change), 'press')];
+  }
+
+  private drawWaiting({ number }: Change): (Node | null)[] {
+    if (!(this.board instanceof DrawnBoard) || !this.board.waits) {
+      return [this.desk.question ? drawBoard(null, '') : null, el('b', { role: 'status' }, this.busy)];
+    }
+    const { press, leave } = this.board.waits;
+    const label = `Click PROG in this drawing to approve #${number}.`;
+    const button = (id: string, text: string, onclick: () => void) => el('button', { type: 'button', id, onclick }, text);
+    return [drawBoard(press, label), el('b', { role: 'status' }, label), button('try-leave', "Don't press", leave),
+      canUseBoard ? button('try-swap', 'Use my real Dabao', () => this.useDabao()) : null];
   }
 
   private drawLanded(change: Change): HTMLElement {

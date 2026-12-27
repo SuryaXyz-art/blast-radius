@@ -34,12 +34,13 @@ export const protocol = {
   askApproval: (digestHex: string) => `br-approve ${digestHex}`,
   askAgain: (digestHex: string) => `br-result ${digestHex}`,
   /** Reads one line from the board. Lines that are not for us give null. */
-  read(line: string): { kind: 'key' | 'signature'; value: string } | { kind: 'touch' } | { kind: 'error'; reason: string } | null {
+  read(line: string): { kind: 'key' | 'signature'; value: string } | { kind: 'touch' | 'stopped' } | { kind: 'error'; reason: string } | null {
     const [mark, word, value = ''] = line.trim().split('|');
     if (mark !== 'BR') return null;
     if (word === 'KEY' && /^[0-9a-f]{64}$/.test(value)) return { kind: 'key', value };
     if (word === 'SIG' && /^[0-9a-f]{128}$/.test(value)) return { kind: 'signature', value };
     if (word === 'TOUCH') return { kind: 'touch' };
+    if (word === 'STOPPED') return { kind: 'stopped' };
     if (word === 'ERR') return { kind: 'error', reason: value };
     return null;
   },

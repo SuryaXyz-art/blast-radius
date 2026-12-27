@@ -2,9 +2,12 @@ import { Keypair } from '@stellar/stellar-sdk';
 import { BlastError, TESTNET } from '@blast-radius/engine';
 import { Book, type Approval, type Step } from '@blast-radius/guard';
 import { fund, hex, Refused, Sender, SoftwareBoard, type Board } from '@blast-radius/lock';
-import { DabaoBoard, PRESS } from './serial-board.js';
+import { explain } from './dom.js';
+import { canUseBoard, DabaoBoard, NOT_PRESSED, onPlug, PRESS } from './serial-board.js';
 
 const SAVED = 'blast-radius-guard';
+/** PROG cuts the USB link for about a second. A longer break is a cable. */
+const LONGEST_PRESS = 3000;
 
 /** What this browser remembers. The keys are for testnet only: one pays the fees, one is the practice board. */
 interface Memory {
@@ -14,25 +17,110 @@ interface Memory {
   books: Record<string, string>;
   /** The book that each project had when it was seen first, and whether anybody ever pressed for it. */
   known: Record<string, { book: string; pressed: boolean }>;
+  /** The contract that each approval lock had in its first proposal here. */
+  locks: Record<string, string>;
 }
 
 export interface Press extends Approval { tx: string }
+
+/** How the real board is doing. "none" means that this browser was never allowed to use one. */
+export type Link = 'none' | 'ready' | 'silent' | 'away';
+
+/** A part of the page that works with the board. */
+export interface DeskUser {
+  /** The board came or went, or it waits for its button. */
+  boardChanged?(): void;
+  /** Somebody pressed PROG although nothing was waiting. True when this part of the page knows what to do now. */
+  boardPressed(): boolean;
+}
 
 /** What the owner has on the desk: the boards, the approval book of each board, and an account with play money for the fees. */
 export class Desk {
   readonly sender = new Sender(TESTNET);
   readonly memory: Memory = remember();
-  private dabao: DabaoBoard | null = null;
+  /** The real board, as soon as it has answered once. */
+  dabao: DabaoBoard | null = null;
+  link: Link = 'none';
+  /** Why the board is silent, in words for the person. */
+  trouble = '';
+  /** What a press on the real button approves right now. */
+  question: string | null = null;
+  private readonly users: DeskUser[] = [];
   private paid: Promise<Keypair> | null = null;
-  private say: (text: string) => void = () => {};
+  private readonly books = new Map<string, Promise<Book>>();
+  private chooseAgain = false;
+  /** Runs from the moment when the USB link was cut. */
+  private cut: ReturnType<typeof setTimeout> | null = null;
 
-  get connected(): boolean {
-    return this.dabao !== null;
+  constructor() {
+    // Another tab may learn something too. The last tab that saves must not forget it.
+    globalThis.addEventListener?.('storage', ({ key }) => { if (key === SAVED) Object.assign(this.memory, remember()); });
+    if (!canUseBoard) return;
+    onPlug((here) => this.plug(here));
+    void this.look();
   }
 
-  /** Call this first after a click, because the browser shows its device list only then. */
+  join(user: DeskUser): void {
+    this.users.push(user);
+  }
+
+  /** Call this first after a click, because the browser shows its device list only then. A board that is here already needs no list. */
   async connect(): Promise<DabaoBoard> {
-    return this.dabao ??= await DabaoBoard.connect((moment) => this.say(PRESS[moment]));
+    if (this.dabao && this.link === 'ready' && !this.chooseAgain) return this.dabao;
+    return this.welcome(await DabaoBoard.choose());
+  }
+
+  /** The real board or the practice board. Call this first after a click, like `connect`. */
+  choose(useDabao: boolean): Promise<Board> {
+    return useDabao ? this.connect() : Promise.resolve(this.practiceBoard());
+  }
+
+  /** Looks for a board that this browser may use, without bothering anybody. */
+  private async look(): Promise<void> {
+    try {
+      const found = await DabaoBoard.known();
+      if (found) await this.welcome(found);
+      else if (this.dabao) this.become('away');
+    } catch (error) {
+      this.trouble = explain(error);
+      this.become('silent');
+    }
+  }
+
+  private async welcome(board: DabaoBoard): Promise<DabaoBoard> {
+    const same = this.dabao && hex(await this.dabao.publicKey()) === hex(await board.publicKey());
+    if (same) this.dabao!.moveTo(board);
+    else this.dabao = board;
+    this.chooseAgain = false;
+    this.become('ready');
+    return this.dabao!;
+  }
+
+  private become(link: Link): void {
+    this.link = link;
+    this.tellAll();
+  }
+
+  private tellAll(): void {
+    for (const user of this.users) user.boardChanged?.();
+  }
+
+  private plug(here: boolean): void {
+    const pressed = this.cut !== null;
+    if (this.cut) clearTimeout(this.cut);
+    this.cut = null;
+    if (this.dabao?.busy) return; // a press that was asked for: the board object finds its way back alone
+    if (!here) {
+      this.cut = setTimeout(() => {
+        this.cut = null;
+        this.become('away');
+      }, LONGEST_PRESS);
+      return;
+    }
+    void this.look().then(() => {
+      // In a tab that nobody sees, nobody knows what they would press for.
+      if (pressed && this.link === 'ready' && !document.hidden) this.users.some((user) => user.boardPressed());
+    });
   }
 
   practiceBoard(): SoftwareBoard {
@@ -40,9 +128,21 @@ export class Desk {
     return new SoftwareBoard(Keypair.fromSecret(this.memory.practice));
   }
 
+  /** Is this the key of the practice board in this browser? */
+  isPractice(key: string): boolean {
+    return this.memory.practice !== '' && hex(Keypair.fromSecret(this.memory.practice).rawPublicKey()) === key;
+  }
+
   /** The approval book of a board. One board needs only one, for all projects of its owner. */
   async openBook(board: Board): Promise<Book> {
     const key = await board.publicKey();
+    const book = this.books.get(hex(key)) ?? this.findBook(key);
+    this.books.set(hex(key), book);
+    book.catch(() => this.books.delete(hex(key)));
+    return book;
+  }
+
+  private async findBook(key: Uint8Array): Promise<Book> {
     const known = this.memory.books[hex(key)];
     const old = known ? new Book(this.sender, known) : null;
     const usable = old !== null && await old.board().then(() => true, (error) => {
@@ -51,24 +151,43 @@ export class Desk {
     });
     const book = usable ? old : (await Book.create(this.sender, await this.payer(), key)).book;
     this.memory.books[hex(key)] = book.id;
+    this.save();
     return book;
   }
 
-  /** Asks the board to approve one step, and writes its approval into the book. */
-  async press(book: Book, board: Board, step: Step, say: (text: string) => void): Promise<Press> {
-    this.say = say;
-    say('Asking the board…');
-    // Stellar would refuse this too. Asking first saves a person a useless press on the button.
-    if (board === this.dabao && hex(await board.publicKey()) !== hex(await book.board())) {
-      this.dabao = null; // the next click shows the device list again
-      throw new Refused(null, 'This Dabao is not the board of this project. A press on it would not count.');
+  /**
+   * Asks a board for its signature, and tells the person when to press. `what` names the thing that a press approves.
+   * `only` is the key of the one board that counts. Stellar would refuse another one too, but only after a useless press.
+   */
+  async sign(board: Board, digest: Uint8Array, what: string, say: (text: string) => void, only?: Uint8Array): Promise<Uint8Array> {
+    if (!(board instanceof DabaoBoard)) return board.sign(digest);
+    if (board.busy) throw new Error('Your Dabao still waits for another press on this page.');
+    if (only && hex(await board.publicKey()) !== hex(only)) {
+      this.chooseAgain = true;
+      throw new Refused(null, 'This is not the right Dabao. A press on it would not count here.');
     }
+    board.tell = (moment) => {
+      this.question = moment === 'press' ? what : null;
+      say(PRESS[moment]);
+      this.tellAll();
+    };
+    try {
+      return await board.sign(digest);
+    } catch (error) {
+      void this.look(); // is it still there?
+      throw error;
+    } finally {
+      this.question = null;
+      this.tellAll();
+    }
+  }
+
+  /** Asks the board to approve one step, and writes its approval into the book. */
+  async press(book: Book, board: Board, step: Step, what: string, say: (text: string) => void): Promise<Press> {
+    say('Asking the board…');
     const payer = this.payer();
     payer.catch(() => {});
-    const signature = await board.sign(book.digest(step)).catch((error) => {
-      if (board === this.dabao) this.dabao = null; // here too
-      throw error;
-    });
+    const signature = await this.sign(board, book.digest(step), what, say, await book.board());
     say('Writing the approval on Stellar…');
     const { hash: tx } = await book.approve(await payer, step, signature);
     return { at: new Date(), signature, tx };
@@ -79,12 +198,20 @@ export class Desk {
   }
 
   /** An account with play money for the fees. It has no other power, because only the board can approve. */
-  private payer(): Promise<Keypair> {
+  payer(): Promise<Keypair> {
     this.memory.payer ||= Keypair.random().secret();
     const key = Keypair.fromSecret(this.memory.payer);
-    this.paid ??= this.sender.api.getAccount(key.publicKey()).catch(() => fund(key.publicKey())).then(() => key);
+    this.paid ??= this.sender.account(key.publicKey()).then(async (there) => { if (!there) await fund(key.publicKey()); return key; });
     this.paid.catch(() => { this.paid = null; });
     return this.paid;
+  }
+}
+
+/** The person wants to approve with another board, in the middle of the waiting. */
+export class OtherBoard extends Error {
+  constructor(readonly board: Promise<Board>) {
+    super('Another board takes over.');
+    board.catch(() => {});
   }
 }
 
@@ -92,7 +219,7 @@ export class Desk {
 export class DrawnBoard implements Board {
   readonly name = 'Practice board';
   /** Set while the board waits for its button. */
-  waits: { press: () => void; leave: () => void } | null = null;
+  waits: { press: () => void; leave: () => void; swap: (board: Promise<Board>) => void } | null = null;
 
   constructor(private readonly inside: SoftwareBoard, private readonly changed: () => void) {}
 
@@ -103,7 +230,7 @@ export class DrawnBoard implements Board {
   async sign(digest: Uint8Array): Promise<Uint8Array> {
     try {
       await new Promise<void>((press, refuse) => {
-        this.waits = { press, leave: () => refuse(new Error('You did not press, so nothing was signed.')) };
+        this.waits = { press, leave: () => refuse(new Error(NOT_PRESSED)), swap: (board) => refuse(new OtherBoard(board)) };
         this.changed();
       });
     } finally {
@@ -114,7 +241,7 @@ export class DrawnBoard implements Board {
 }
 
 function remember(): Memory {
-  const empty: Memory = { payer: '', practice: '', books: {}, known: {} };
+  const empty: Memory = { payer: '', practice: '', books: {}, known: {}, locks: {} };
   try {
     return { ...empty, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') };
   } catch {

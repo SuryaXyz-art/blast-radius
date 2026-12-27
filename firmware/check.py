@@ -6,7 +6,7 @@ import hashlib
 import struct
 import sys
 
-MUST_HAVE = [b"br-approve", b"BR|TOUCH|", b"BLAST-RADIUS-K1", b"nobody pressed the button"]
+MUST_HAVE = [b"br-approve", b"BR|TOUCH|", b"BR|STOPPED|", b"BLAST-RADIUS-K1", b"nobody pressed the button"]
 MUST_NOT_HAVE = [b"\\Users\\", b"Command not recognized", b"bogomips", b"RRAM written"]
 START, END = 0x6006_0000, 0x600A_0000  # the place where Baochip's boot loader expects a program
 

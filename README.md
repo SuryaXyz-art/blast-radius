@@ -115,15 +115,22 @@ You allow the board once, and from then on the page finds it by itself. When exa
 
 ## Proof
 
-**With a real board**, on testnet, 26 December 2026. A person pressed the button on a Dabao, and that signature opened the lock:
+**With a real board**, on testnet, in December 2026. A person pressed the button on a Dabao, and that signature opened the lock. The run of 27 December used the board program that is in this repository:
+
+| Step | 26 December | 27 December |
+|---|---|---|
+| The lock, which knows the key of this board | [`CB2U3K…GYFL`](https://stellar.expert/explorer/testnet/contract/CB2U3KFMPMI2D37KVHTW6TP77ANYXJGPRRZKCEEXESLIS7YCRT25GYFL) | [`CCHWSG…Q3ND`](https://stellar.expert/explorer/testnet/contract/CCHWSGOX7SX3FYB2EAFZ47QWBYFBJC5KAZ5UH4KD5XGEEXZBK2O5Q3ND) |
+| The vault behind it | [`CBX3NE…3ZZF`](https://stellar.expert/explorer/testnet/contract/CBX3NEDHVDSIBKDALAWKDK6KYGXPLSPHSIDYNFFEIMI6VAU6VAVM3ZZF) | [`CADRJA…IEEK`](https://stellar.expert/explorer/testnet/contract/CADRJAQEECOVADZI7U74MMFIIHPNWP2JCQRB63LST3QZDYK6FJDKIEEK) |
+| Two witnesses pass the new code | [first](https://stellar.expert/explorer/testnet/tx/3aea1415b48e597c922de000f3eacd26780e2d476c803087f55fa5ab2faa9b13), [second](https://stellar.expert/explorer/testnet/tx/ce5fd8d49a2bb321161a901db4021b00cf9336f90138e163601cbae656ab9676) | [first](https://stellar.expert/explorer/testnet/tx/fc9233227f96090245d2e61cc6a5feaeed47d25f8b4cee397c0dcc0bc7cc09b6), [second](https://stellar.expert/explorer/testnet/tx/6b27e9ed866c0949efd10497b15930e7715311554873d91e998039b1524284f3) |
+| The board approves | [transaction](https://stellar.expert/explorer/testnet/tx/30ba58854e256a6f4dd50b9b6f88143fe8f376683395582a639a11ae487bed8c) | [transaction](https://stellar.expert/explorer/testnet/tx/4efd2708532eabbc5f3c260fc337a56e740457ed58527f90a63dccc96d188d70) |
+| The vault is upgraded | [transaction](https://stellar.expert/explorer/testnet/tx/23b4a2c308e563de666eeb2a36e133ccf215977278c3bd010490dcf5d6d2be2f) | [transaction](https://stellar.expert/explorer/testnet/tx/71c268e6b0f86a223ddf24d763efa63959b8e62e6e0d63978888b62a08e66cef) |
+
+**The same board at the gate**, also on 27 December. In the small shop of the page, three presses on the Dabao approved three changes. The page plays GitHub there, but the board, the signatures and Stellar are real:
 
 | Step | On testnet |
 |---|---|
-| The lock, which knows the key of this board | [`CB2U3K…GYFL`](https://stellar.expert/explorer/testnet/contract/CB2U3KFMPMI2D37KVHTW6TP77ANYXJGPRRZKCEEXESLIS7YCRT25GYFL) |
-| The vault behind it | [`CBX3NE…3ZZF`](https://stellar.expert/explorer/testnet/contract/CBX3NEDHVDSIBKDALAWKDK6KYGXPLSPHSIDYNFFEIMI6VAU6VAVM3ZZF) |
-| Two witnesses pass the new code | [first](https://stellar.expert/explorer/testnet/tx/3aea1415b48e597c922de000f3eacd26780e2d476c803087f55fa5ab2faa9b13), [second](https://stellar.expert/explorer/testnet/tx/ce5fd8d49a2bb321161a901db4021b00cf9336f90138e163601cbae656ab9676) |
-| The board approves | [transaction](https://stellar.expert/explorer/testnet/tx/30ba58854e256a6f4dd50b9b6f88143fe8f376683395582a639a11ae487bed8c) |
-| The vault is upgraded | [transaction](https://stellar.expert/explorer/testnet/tx/23b4a2c308e563de666eeb2a36e133ccf215977278c3bd010490dcf5d6d2be2f) |
+| The approval book, which knows the key of this board | [`CARHS4…HAXP`](https://stellar.expert/explorer/testnet/contract/CARHS4FCBOVHVLLDMIQIJ6TOIU4SFGLRI5THMLVRM5DARTTWZNXUHAXP) |
+| Three presses, each for exactly one change | [first](https://stellar.expert/explorer/testnet/tx/5db53717a7179589aecefa80ff921e78bbf35bde1fde7cb25b10e2d3bd4ce5c8), [second](https://stellar.expert/explorer/testnet/tx/40b333c7d87bd38e31af94a5f37a36dd817e0f235238474088fbd482e8d5211e), [third](https://stellar.expert/explorer/testnet/tx/9170367672c6baf2374042e47e4f3a56cd35d271b59137702c70f4e4e3f4feee) |
 
 **Without a board**, `npm run live-check` runs the whole product on testnet with a software stand-in. It builds a town, catches the bad code, tries nine ways to cheat, and then opens the lock properly. One such run:
 
@@ -265,7 +272,7 @@ Contracts: `cd contracts && cargo test`, or `scripts/build-contracts.ps1` to tes
 - The witnesses are trusted: the gate checks who they are, not whether they really ran the test.
 - The gate carries out the upgrade only, not the steps after it, such as `migrate`.
 - The Dabao has no screen, and its key is not encrypted. Somebody who takes the board can read it.
-- The board was tested with one Dabao, on one Windows PC. Its program was improved on 27 December, after the run above.
+- The board was tested with one Dabao, on one Windows PC.
 - The guard can't be stronger than GitHub. The owner can switch it off, and so can a thief with the owner's account. Somebody who may push branches to the project can also set a false green mark with a workflow of their own. But only the board can write into the approval book. The page and `stellar-blast guard` read that book, not GitHub's mark.
 - The guard covers the main branch, not tags and releases. It looks at the last eight changes, and it does not notice when the whole history is set back to an older version that was approved.
 - The board can't show which change it signs, so a virus on the owner's computer could ask for a press for another one. The page and Stellar show afterwards which gate has opened.

@@ -3,14 +3,20 @@ import { Refused, SoftwareBoard, type Board } from '@blast-radius/lock';
 import { DrawnBoard, OtherBoard, type Desk, type DeskUser, type Press } from './desk.js';
 import { el } from './dom.js';
 import { board as drawBoard, lane } from './guard-drawings.js';
-import { PracticeProject, type Change } from './practice-project.js';
-import { onStellar, Room, WHEN } from './room.js';
+import { paysStranger, PracticeProject, type Change } from './practice-project.js';
+import { onStellar, Room, WHEN, type Stamp } from './room.js';
 import { canUseBoard } from './serial-board.js';
 
 /** Where the person clicked: at the board, at the thief's buttons, or at a pull request. The answer appears right there. */
 type Place = 'desk' | 'thief' | number;
 
 const nameOf = ({ step }: Change) => `${step.from}-${step.to}`;
+
+/** The button keeps strangers out, but it can't judge a change. Better to learn that here than in a real project. */
+const readFirst = ({ number, title }: Change): Stamp => ({
+  title: 'Read before you press',
+  text: `#${number} is called "${title}", but it sends money to the stranger. The board can't read code. It signs what you press for. Here it is only play.`,
+});
 
 /** The gate, ready to try. The page only plays GitHub here. The signatures and the approval book on Stellar are real. */
 export class PracticeRoom extends Room implements DeskUser {
@@ -118,6 +124,7 @@ export class PracticeRoom extends Room implements DeskUser {
         const change = this.shop.waiting.find((one) => one.number === number)!;
         try {
           this.presses.set(nameOf(change), await this.desk.press(await this.openedBook(), this.board, change.step, `#${number}`, (text) => this.say(text)));
+          if (paysStranger(change)) this.stamp = readFirst(change);
           return;
         } catch (error) {
           if (!(error instanceof OtherBoard)) throw error;

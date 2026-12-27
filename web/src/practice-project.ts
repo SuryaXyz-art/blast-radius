@@ -16,6 +16,9 @@ const HONEST = payout('  send(customer, amount);');
 const TAKES_A_PART = payout('  send(customer, amount * 0.9);', '  send(stranger, amount * 0.1);');
 const TAKES_ALL = payout('  send(stranger, amount);');
 
+/** The page can know this only because it wrote the shop. For a real change, the owner has to read. */
+export const paysStranger = ({ lines }: Change) => lines.some(({ sign, text }) => sign === '+' && text.startsWith('send(stranger'));
+
 /** GitHub uses Git's fingerprint of all files here. For practice, any fingerprint of all files will do. */
 const fingerprint = (files: Files) => hex(hash(new TextEncoder().encode(JSON.stringify(Object.entries(files).sort())))).slice(0, 40);
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Keypair } from '@stellar/stellar-sdk';
 import { SoftwareBoard } from '@blast-radius/lock';
 import { DrawnBoard, OtherBoard } from '../src/desk.js';
-import { PracticeProject } from '../src/practice-project.js';
+import { paysStranger, PracticeProject } from '../src/practice-project.js';
 
 describe('the practice project', () => {
   const steps = (project: PracticeProject) => project.waiting.map(({ step }) => step);
@@ -13,6 +13,13 @@ describe('the practice project', () => {
       { file: 'README.md', sign: '−', text: 'Wellcome to our shop! We sell socks.' }, { file: 'README.md', sign: '+', text: 'Welcome to our shop! We sell socks.' },
     ]);
     expect(tidy!.lines.map(({ sign, text }) => `${sign} ${text}`)).toEqual(['− send(customer, amount);', '+ send(customer, amount * 0.9);', '+ send(stranger, amount * 0.1);']);
+  });
+
+  it('knows which change pays the stranger, also after somebody added a commit', () => {
+    const project = new PracticeProject();
+    expect(project.waiting.map(paysStranger)).toEqual([false, true]);
+    project.sneakInto(1);
+    expect(project.waiting.map(paysStranger)).toEqual([true, true]);
   });
 
   it('has fingerprints that the approval book accepts, and that can never fit a real project', () => {

@@ -75,7 +75,7 @@
       </div>
       <div id="lock-room"></div>
       <details class="real" id="real-lock">
-        <summary>Lock a real contract instead</summary>
+        <summary>Lock your own contract</summary>
         <form class="ask" id="lock-form">
           <label>Address of your lock <input name="lock" required spellcheck="false" autocomplete="off" placeholder="C…"></label>
           <button class="go" type="submit">Show what is waiting</button>
@@ -100,16 +100,18 @@
       <div class="guard-head">
         <h2 id="guard-title">Nothing gets merged without the button.</h2>
         <p>Somebody who steals your GitHub account can accept any change. But they can't press a button on your desk.
-          Try it: this small shop is yours, and two people want to change its code. Read what they want, and press only for what you like.</p>
+          Type any public project on GitHub and see what is waiting there right now. For a project of your own, the setup takes about five minutes.</p>
       </div>
-      <div id="practice-room"></div>
-      <details class="real" id="real">
-        <summary>Guard a real GitHub project instead</summary>
-        <form class="ask" id="guard-form">
-          <label>Your GitHub project <input name="project" required spellcheck="false" autocomplete="off" placeholder="owner/name"></label>
-          <button class="go dark" type="submit">Show what is waiting</button>
-        </form>
-        <div id="guard-room"></div>
+      <form class="ask" id="guard-form">
+        <label>GitHub project <input name="project" required spellcheck="false" autocomplete="off" placeholder="owner/name"></label>
+        <button class="go dark" type="submit">Show what is waiting</button>
+      </form>
+      <div id="guard-room"></div>
+      <details class="real" id="practice">
+        <summary>No project at hand? Practise in a small shop</summary>
+        <p>This shop is yours, and two people want to change its code. Read what they want, and press only for what you like.
+          The page plays the part of GitHub here. Your presses are real: each one becomes a transaction on Stellar testnet.</p>
+        <div id="practice-room"></div>
       </details>
     </section>
 

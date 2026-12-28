@@ -35,8 +35,9 @@ export function compare(test: TestResult, old: Proof, now: Proof): RealResult {
 
 /** The dry run and the ledger should agree. If they don't, the worse one counts, and the reason says so. */
 export function settled(test: TestResult, result: RealResult | undefined): TestResult {
-  // When the old code fails on its copy, the copy is to blame, and it tells nothing about the new code.
-  if (!result || result.verdict === test.verdict || result.verdict === 'cant-tell') return test;
+  if (!result || result.verdict === test.verdict) return test;
+  // Then the copy is to blame, not the new code. Testnet has another date, for example.
+  if (result.verdict === 'cant-tell') return { ...test, reason: `${test.reason} On a copy, even the old code fails, so this comes from the first look.` };
   const verdict = worst([test.verdict, result.verdict]);
   if (verdict === test.verdict) return { ...test, reason: `${test.reason} The real run did not show it.` };
   const { old, new: now } = result;
@@ -47,5 +48,8 @@ export function settled(test: TestResult, result: RealResult | undefined): TestR
 /** The report of the dry run, corrected by what really happened. */
 export function withRealRun(report: Report, real: RealRun): Report {
   const found = new Map(real.results.map((result) => [result.id, result]));
-  return { ...conclude(report, report.tests.map((test) => settled(test, found.get(test.id)))), real };
+  const deaf = real.results.filter(({ verdict }) => verdict === 'cant-tell').length;
+  const { notes, ...rest } = conclude(report, report.tests.map((test) => settled(test, found.get(test.id))));
+  const about = `${deaf} of the ${real.results.length} calls that were sent ${deaf === 1 ? 'does' : 'do'} not work on a copy, not even with the old code. There, only the first look counts.`;
+  return { ...rest, notes: deaf > 0 ? [about, ...notes] : notes, real };
 }

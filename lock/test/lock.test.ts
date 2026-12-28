@@ -111,25 +111,31 @@ describe('a server of Stellar', () => {
     };
 
     /** A network where `buy` always fails, except inside of a runner that forgives it. */
-    async function attempt(signers: [Keypair, ...Keypair[]], agreed: (Keypair | null)[]) {
+    async function attempt(signers: [Keypair, ...Keypair[]], agreed: (Keypair | null)[] | null) {
       vi.useFakeTimers();
       vi.spyOn(Sender.prototype, 'account').mockImplementation(async (address) => new Account(address, '1'));
+      vi.spyOn(rpc.Server.prototype, 'getLatestLedger').mockResolvedValue({ sequence: 7 } as never);
       vi.spyOn(rpc.Server.prototype, 'simulateTransaction').mockImplementation(async (tx) => (invoked(tx as Transaction).fn === 'buy'
         ? { error: 'HostError: Error(Contract, #1)', events: [], id: '1', latestLedger: 7, _parsed: true }
         : { transactionData: new SorobanDataBuilder(), minResourceFee: '5', result: { auth: [], retval: xdr.ScVal.scvVoid() }, events: [], id: '1', latestLedger: 7, _parsed: true }) as never);
       const sent = vi.spyOn(rpc.Server.prototype, 'sendTransaction').mockResolvedValue({ status: 'PENDING', hash: 'abc' } as never);
       vi.spyOn(rpc.Server.prototype, 'getTransaction').mockResolvedValue({ status: 'FAILED' } as never);
-      const landed = sender.attempt(signers, call, async () => agreed.map(agreement));
+      const landed = sender.attempt(signers, call, agreed ? { like: agreed.map(agreement) } : {});
       await vi.runAllTimersAsync();
       expect(await landed).toMatchObject({ status: 'FAILED', txHash: 'abc' });
       expect(sent).toHaveBeenCalledTimes(1);
-      return invoked(sent.mock.calls[0]![0] as Transaction);
+      return { ...invoked(sent.mock.calls[0]![0] as Transaction), runner: (await landed).runner };
     }
     it('and sends it anyway, so that the failure is on the ledger', async () => {
       expect(await attempt([payer], [null])).toEqual({ fn: 'buy', auth: ['sorobanCredentialsSourceAccount'] });
     });
-    it('and keeps the failure inside of a runner when somebody else has to sign too', async () => {
-      expect(await attempt([payer, friend], [null, friend])).toMatchObject({ fn: 'exec' });
+    it('and lets everybody sign it, so that it fails for its own reason', async () => {
+      expect(await attempt([payer, friend], [null, friend])).toEqual({ fn: 'buy', auth: ['sorobanCredentialsSourceAccount', 'sorobanCredentialsAddress'] });
+      const asked = vi.mocked(rpc.Server.prototype.simulateTransaction).mock.calls.map(([tx]) => invoked(tx as Transaction));
+      expect(asked).toEqual([{ fn: 'buy', auth: [] }, { fn: 'exec', auth: ['sorobanCredentialsSourceAccount', 'sorobanCredentialsAddress'] }]);
+    });
+    it('and says so when the failure has to stay inside of a runner', async () => {
+      expect(await attempt([payer], null)).toMatchObject({ fn: 'exec', runner: TESTNET.runners[0]!.id });
     });
   });
   it('gets plain words when it stays silent', async () => {

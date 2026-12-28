@@ -1,10 +1,10 @@
 # Blast Radius
 
-**Crash-test a Stellar contract upgrade on live data, see which other apps break with it, and lock the upgrade until it passes. The same button on your desk also guards the project's code on GitHub.**
+**Crash-test a Stellar contract upgrade with real transactions on a real copy, see which other apps break with it, and lock the upgrade until it passes. The same button on your desk also guards the project's code on GitHub.**
 
 Built for Stellar Hacks: Full Orbit (December 2026).
 
-![New code hits a vault. The Shop and the Lender fall over. The Club still says OK, but it is broken inside.](docs/crash.jpg)
+![New code hits a vault. The Shop and the Lender fall over. The Club still says OK, but it is broken inside. Below, every call has two links, one to its transaction with the old code and one to its transaction with the new code.](docs/crash.jpg)
 
 ## How to run
 
@@ -15,27 +15,43 @@ npm install
 npm run web
 ```
 
-Open <http://localhost:5178> and press **Crash-test it**. In about five seconds you see what a one-line "tidy-up" does to three people and three apps on Stellar testnet. Then scroll down, build your own copy, and try to force the bad code through. Below that, two people want to change the code of a small shop. Approve one of them with the button, and then be the thief.
+Open <http://localhost:5178> and press **Crash-test it**. The page copies a vault and three apps on Stellar testnet, puts a one-line "tidy-up" into one copy, and sends the same transactions to both. After about 30 seconds you see what the tidy-up does to three people and three apps. Every line links to its two transactions.
 
-No internet? `npm run demo` replays a recorded mainnet run in the terminal. The other checks run without a browser too:
+Then scroll down, build your own lock, and try to force the bad code through. Below that, type any public project on GitHub and see what is waiting there.
+
+The same without a browser. The first four send real transactions on testnet, from accounts that they make themselves:
 
 ```bash
+npm run demo         # the crash test of the page, about 35 seconds
+npm run live-check   # crash test and lock, about two minutes
+npm run lock-check   # a lock for a contract of your own, about two minutes
+npm run guard-check  # the GitHub guard, about a minute
 npm run check        # types and tests, offline
-npm run live-check   # crash test and lock on testnet, about 90 seconds
-npm run lock-check   # a lock for a contract of your own on testnet, about 70 seconds
-npm run guard-check  # the GitHub guard on testnet, about a minute
+npm run replay       # shows a recorded run again, offline
 ```
 
-Contracts: `cd contracts && cargo test`, or `scripts/build-contracts.ps1` to test and build. Everything was tested on Windows 11, and the JavaScript parts also on Ubuntu 24.04.
+Everything was tested on Windows 11, and the JavaScript parts also on Ubuntu 24.04.
 
 ### What is real, and what is a stand-in
 
 | Part | Real | Stand-in |
 |---|---|---|
-| Crash test | Contracts, calls and data on mainnet or testnet. Stellar simulates the upgrade, and nothing is sent | None. The example on the page is a small town of our own on testnet |
-| Approval lock | Contracts, signatures and upgrades on testnet | In the practice lock, one browser tab plays both witnesses |
-| GitHub guard | The guard program, the approval book and the signatures | In the small shop, the page plays GitHub |
+| Crash test | The code and the live data of every contract, the upgrade and every call. All of it happens on testnet, on copies. A dry run comes first, to find the calls that are worth sending | New accounts play the people, because nobody can sign for a stranger. In the copies, our contract `coin` plays Stellar's own asset contracts |
+| Approval lock | Contracts, crash tests, signatures and upgrades on testnet | In the practice lock, one browser tab plays both witnesses |
+| GitHub guard | The projects on GitHub, the guard program, the approval book and the signatures | Only in the practice shop, the page plays GitHub |
 | Board | A Dabao, see [Proof](#proof) | Without one, a drawn button with a key in your browser |
+
+### Deploy
+
+The contracts are on testnet already, so you need this only after changing them:
+
+```bash
+scripts/build-contracts.ps1   # compiles the contracts from source and tests them
+npm run deploy                # uploads what testnet doesn't have yet, and writes the addresses into the code
+npm run deploy -- --check     # compares testnet with the files in contracts/wasm
+```
+
+On other systems than Windows, use `stellar contract build` and `cargo test` in `contracts/`. The page needs no server of our own. [.github/workflows/pages.yml](.github/workflows/pages.yml) builds it and puts it on GitHub Pages after every change.
 
 ## The problem
 
@@ -57,14 +73,18 @@ Small teams that run an upgradeable vault, token or lending contract, and the pe
 
 ### 1. The crash test
 
-Finds the real calls of the last seven days, including those that came through other apps, and runs each one **four times** in simulation. The upgrade and the call share one transaction, so the new code meets today's data.
+**First a look at the live network.** It finds the real calls of the last seven days, including those that came through other apps. It tries each one with the live code, with the new code and with broken code, without sending anything. A call that can't notice broken code proves nothing, so it doesn't count.
 
-| Run | Code | Question |
-|---|---|---|
-| Control | The live code | Does this call work today? |
-| Candidate | The new code | Does it still work? |
-| Sabotage | Broken code | Would this test notice a problem? |
-| Recheck | The live code | Did the network change in the meantime? |
+**Then it really happens, on Stellar testnet:**
+
+| Step | What happens |
+|---|---|
+| Copy | Every contract that takes part gets two copies at new addresses, with its code and its live data |
+| Upgrade | One copy of each pair gets the new code, through the contract's own `upgrade` function |
+| Send | The same calls go to both copies, as signed transactions |
+| Compare | The verdict comes from the ledger: what worked, what failed, what was answered, and which errors an app hides |
+
+This works for contracts on testnet and on mainnet. The contract itself is only read.
 
 | Verdict | Meaning |
 |---|---|
@@ -74,19 +94,19 @@ Finds the real calls of the last seven days, including those that came through o
 | Works | Works the same, and the broken code was noticed |
 | Can't tell | Already fails today, so it proves nothing |
 
-It never says "holds" when only simple questions such as `admin()` could be tested.
+It never says "holds" when only simple questions such as `admin()` could be tested. When a contract can't be copied, you get the first look, and it says so.
 
 ### 2. The approval lock
 
 The gate is a contract that becomes the admin of your contract. It allows an upgrade only when:
 
-1. **two witnesses** ran the same list of tests on exactly this code, and nothing broke
+1. **two witnesses** ran the same crash test on exactly this code, each with copies of their own, and nothing broke
 2. **a board** signed exactly this proposal, on this network, for this gate
 3. the proposal is still open and has not been used
 
 ![The lock with three bolts. A witness refused the bad code.](docs/lock.jpg)
 
-**For your own contract**, on testnet: open **Lock a real contract instead** on the page. Three public addresses and your board are enough to make a lock, and nobody types a secret into the page. Then the page shows live how far a proposal is, and tells you when it is your turn to press. [How it works](#use-it-on-your-contract)
+**For your own contract**, on testnet: open **Lock your own contract** on the page. Three public addresses and your board are enough to make a lock, and nobody types a secret into the page. Then the page shows live how far a proposal is, and tells you when it is your turn to press. [How it works](#use-it-on-your-contract)
 
 ### 3. The GitHub guard
 
@@ -99,9 +119,7 @@ The lock protects the contract. The guard protects the code that it is made from
 3. The signature goes into the **approval book**, a small contract on Stellar. Nobody can add a line without the board, and nobody can remove one.
 4. The guard, a single file in the project, finds the approval, checks the signature itself and opens the gate.
 
-The page has a small shop to try this without a GitHub account. The page plays GitHub there, but the signatures and the approval book are real. It works with a drawn board or with a real Dabao.
-
-For a real project, the page keeps itself up to date. It can send you a message when somebody opens or changes a pull request, when something got in without a press, and when the guard or its rule is gone.
+On the page, type any public project on GitHub. The page shows what is waiting there, and keeps itself up to date. It can send you a message when somebody opens or changes a pull request, when something got in without a press, and when the guard or its rule is gone.
 
 | Somebody tries to | What happens |
 |---|---|
@@ -112,9 +130,11 @@ For a real project, the page keeps itself up to date. It can send you a message 
 | weaken the guard in a pull request | GitHub runs the guard from the main branch, and this change needs a press too |
 | switch the guard off with the owner's account | **This works.** But nobody can fake a press, so the page shows the change in red, and the lock on Stellar stays closed |
 
+No project at hand? In a small practice shop you can be the owner and the thief. The page plays GitHub there, but every press is a real transaction, with a drawn board or with a real Dabao.
+
 <details><summary>Guard your own project</summary>
 
-On the page, go to **GitHub guard**, open **Guard a real GitHub project instead**, type your project and follow the four steps. The project must be public, because the page reads GitHub without a login. The address of the page then leads back to your project, so you can keep it as a bookmark.
+On the page, go to **GitHub guard**, type your project and follow the four steps. The project must be public, because the page reads GitHub without a login. The address of the page then leads back to your project, so you can keep it as a bookmark.
 
 A computer that publishes the project can ask before it starts:
 
@@ -133,6 +153,17 @@ You allow the board once, and from then on the page finds it by itself. When exa
 
 ## Proof
 
+**The crash test**, for real, on 29 December 2026. This is one run of the example on the page:
+
+| Step | On testnet |
+|---|---|
+| Copies of the vault and its three apps, twice | [transaction](https://stellar.expert/explorer/testnet/tx/b15272e4194fa9271e2b37ce25dfdd4d4b8ba255f7c938c8e4339e66babb78dc) |
+| One copy of each pair gets the new code | [transaction](https://stellar.expert/explorer/testnet/tx/a78e195233e9003c5797e3cc629b9b28f10b50a2fbe6f52bb98a62ecc0280326) |
+| The copy of the vault with the new code. The page of this contract shows two versions | [`CB5KKL…G7SQ`](https://stellar.expert/explorer/testnet/contract/CB5KKLH3SHHQCUSFSA4G3NKY3SQLCYVTZQUNFPLD4R6GN6H5KFV2G7SQ) |
+| Its twin with the old code | [`CDBVBU…LJEO`](https://stellar.expert/explorer/testnet/contract/CDBVBU6SJS7NQG4VRPMGKIY4WOX5SLTESU6RFBDTATX74YXYA2IULJEO) |
+| Carla borrows 20 XLM, with the old code | [works](https://stellar.expert/explorer/testnet/tx/75158e9365453fee5da3ec4522e8a336e17a06e83a9e0a29604636d0ece30694) |
+| The same loan, with the new code | [fails](https://stellar.expert/explorer/testnet/tx/eb4bcd18674adb4c2186b2e7ddc5a2aad7623a359fe8a290d1a9d77332a5434a) |
+
 **With a real board**, on testnet, in December 2026. A person pressed the button on a Dabao, and that signature opened the lock. The run of 27 December used the board program that is in this repository:
 
 | Step | 26 December | 27 December |
@@ -143,38 +174,39 @@ You allow the board once, and from then on the page finds it by itself. When exa
 | The board approves | [transaction](https://stellar.expert/explorer/testnet/tx/30ba58854e256a6f4dd50b9b6f88143fe8f376683395582a639a11ae487bed8c) | [transaction](https://stellar.expert/explorer/testnet/tx/4efd2708532eabbc5f3c260fc337a56e740457ed58527f90a63dccc96d188d70) |
 | The vault is upgraded | [transaction](https://stellar.expert/explorer/testnet/tx/23b4a2c308e563de666eeb2a36e133ccf215977278c3bd010490dcf5d6d2be2f) | [transaction](https://stellar.expert/explorer/testnet/tx/71c268e6b0f86a223ddf24d763efa63959b8e62e6e0d63978888b62a08e66cef) |
 
-**The same board at the gate**, also on 27 December. In the small shop of the page, three presses on the Dabao approved three changes. The page plays GitHub there, but the board, the signatures and Stellar are real:
+**The same board at the gate**, also on 27 December. In the practice shop of the page, three presses on the Dabao approved three changes. The page plays GitHub there, but the board, the signatures and Stellar are real:
 
 | Step | On testnet |
 |---|---|
 | The approval book, which knows the key of this board | [`CARHS4…HAXP`](https://stellar.expert/explorer/testnet/contract/CARHS4FCBOVHVLLDMIQIJ6TOIU4SFGLRI5THMLVRM5DARTTWZNXUHAXP) |
 | Three presses, each for exactly one change | [first](https://stellar.expert/explorer/testnet/tx/5db53717a7179589aecefa80ff921e78bbf35bde1fde7cb25b10e2d3bd4ce5c8), [second](https://stellar.expert/explorer/testnet/tx/40b333c7d87bd38e31af94a5f37a36dd817e0f235238474088fbd482e8d5211e), [third](https://stellar.expert/explorer/testnet/tx/9170367672c6baf2374042e47e4f3a56cd35d271b59137702c70f4e4e3f4feee) |
 
-**Without a board**, `npm run live-check` runs the whole product on testnet with a software stand-in. It builds a town, catches the bad code, tries nine ways to cheat, and then opens the lock properly. One such run:
+**Without a board**, `npm run live-check` runs the whole product on testnet with a software stand-in for it. It builds a town, crash-tests two versions with real transactions, tries nine ways to cheat, and then opens the lock properly. One such run:
 
 | Step | On testnet |
 |---|---|
-| The lock | [`CBVGXO…5PPD`](https://stellar.expert/explorer/testnet/contract/CBVGXOQD7SWTYRLSMAPBVO47ZD4OLQBNIQ42HDRUTO6ISRAL6WHG5PPD) |
-| The vault behind it | [`CAWSJK…G7WQ`](https://stellar.expert/explorer/testnet/contract/CAWSJKDWYQB2O4IEIHY22HIMNGKJDJLUTREFUUSIORMBCOG3X6ZVG7WQ) |
-| Second witness, from the command line | [transaction](https://stellar.expert/explorer/testnet/tx/9aa96b936cbf01c3083358f189fba4986bc3d38927e2133376db1be0a27d6bae) |
-| The upgrade, after two witnesses and a signature | [transaction](https://stellar.expert/explorer/testnet/tx/f7f0249fca3f48d48cb73ab4738a86a86e7beac6793944834e1726d018eb52dc) |
+| The lock | [`CC7PVM…E4SV`](https://stellar.expert/explorer/testnet/contract/CC7PVMJ447KEH5567NPO6LYXIDUK3JNSHHFBI2KKMTPGVS5KPT4LE4SV) |
+| The vault behind it | [`CDIWQK…Q43I`](https://stellar.expert/explorer/testnet/contract/CDIWQKDVLSOOJ7BFD63YIWWSN2WXFXOUD3OKPGRVRGKYHLHH5MHEQ43I) |
+| A loan that fails with the bad code, on a copy | [transaction](https://stellar.expert/explorer/testnet/tx/9840d60eea219dffeb29634511b32a33ba60982bc6c34a49f596f435481a6682) |
+| A witness from the command line passes the good code | [transaction](https://stellar.expert/explorer/testnet/tx/554d178eefd333d400a777bb54873568d2d4322306451e3e843dcec1cac57c36) |
+| The upgrade, after two witnesses and a signature | [transaction](https://stellar.expert/explorer/testnet/tx/364d8efbdb4bf082474a2de75b9254cfde7c2b5f284dbea94953898227ffd176) |
 
 **A lock for a contract of your own**, with `npm run lock-check`. A developer and two witnesses use only the command line, and both witnesses pass the code in the same moment. The board is the software stand-in. One such run:
 
 | Step | On testnet |
 |---|---|
-| The lock, made from public addresses | [`CD7U2C…QAYJ`](https://stellar.expert/explorer/testnet/contract/CD7U2C4TS7A3PNMKUI3ABVSEZHLPOMUHVOYMDIG3OL4U4YWUOMLDQAYJ) |
-| The contract that obeys only this lock | [`CAQ4NU…RL65`](https://stellar.expert/explorer/testnet/contract/CAQ4NUFCDM7ZIG7E7LKQKBAYQARJV2NRLPVZPV3VCGBW7KQLEF2ARL65) |
-| The owner approves | [transaction](https://stellar.expert/explorer/testnet/tx/eea7485225e8e87b1e327500af39ebd56b3f874b61146a43e12933b18efdce10) |
-| The contract is upgraded | [transaction](https://stellar.expert/explorer/testnet/tx/3f9b1f295c6cf719561d7673e64f7447595c2de7a5c09643b08cd55aac7064d6) |
+| The lock, made from public addresses | [`CA3VWP…YG2J`](https://stellar.expert/explorer/testnet/contract/CA3VWPX3MWNHFVUXTPDCFZDCQ2365WUSCIDOEKTOM7SSSOIEMYH6YG2J) |
+| The contract that obeys only this lock | [`CDUVBH…FKWB`](https://stellar.expert/explorer/testnet/contract/CDUVBHGKWY6LIPSFMKRPB6DHC5OFZR2WLHW3LER6QOI6VLCFSKJBFKWB) |
+| The owner approves | [transaction](https://stellar.expert/explorer/testnet/tx/aaecdfb5df62f594c07d410ca9561538e3795972ec40e3f9e8d4952ff25c936c) |
+| The contract is upgraded | [transaction](https://stellar.expert/explorer/testnet/tx/7e6ec9bd45348389995fab558e9649b9051cc038f19f2a5863466d70d2c5da59) |
 
 **The GitHub guard**, with `npm run guard-check`. It runs 12 checks, and nine of them try to cheat. The guard program, the approval book and testnet are real, and only GitHub is a stand-in, so nobody needs an account. One such run:
 
 | Step | On testnet |
 |---|---|
-| The approval book | [`CAPIDH…GSTG`](https://stellar.expert/explorer/testnet/contract/CAPIDHBRXDIY2IUQGUQ5VW7ACRV6TBT6R62AKFZVJP3PINC7QHSLGSTG) |
-| First press, for the guard itself | [transaction](https://stellar.expert/explorer/testnet/tx/1a5c652aacb236480711a06cd25525eb6c2e7f42c87e9bddfb2f91851ae19959) |
-| Press for one pull request | [transaction](https://stellar.expert/explorer/testnet/tx/19688198486b8db12e3f752473936fd6df94fa55582a6c2f7e46c16d64cff91a) |
+| The approval book | [`CCZ7I2…QMDQ`](https://stellar.expert/explorer/testnet/contract/CCZ7I22OLOPHPRUQGJ3IQ3AIRFQ3KVSFP4YEZ5C2I5GRZBMOTPI6QMDQ) |
+| First press, for the guard itself | [transaction](https://stellar.expert/explorer/testnet/tx/1fa979e9dbd4aa08bd05f88cc8fdcfae9c8a7b16c0c7cadbb35ac38b98a96d09) |
+| Press for one pull request | [transaction](https://stellar.expert/explorer/testnet/tx/18a6484c3c98a92ea01dbc3b52e9e191a3552080d10294bdaa8c946e3948bf5d) |
 
 **On mainnet**, read-only, 26 December 2026, with `node scripts/survey.mjs` on 14 contracts that were upgraded this month:
 
@@ -196,9 +228,10 @@ npm run build
 npm run blast -- <contract> --sabotage          # broken code, to see whether the alarm works
 npm run blast -- <contract> --code <hash>       # new code that is already uploaded
 npm run blast -- <contract> --wasm new.wasm --tests tests.json --json report.json
+npm run blast -- <contract> --code <hash> --quick   # only the first look, in a few seconds
 ```
 
-Uploading code is a normal step before every upgrade and does not change your contract. The exit code is 0 (holds), 1 (breaks), 2 (a person should look, or no verdict) or 3 (could not run), so it can stop a build.
+Contracts are looked up on mainnet. Add `--network testnet` for one that lives on testnet. The copies and all transactions are always on testnet, and play money pays for them. Uploading code is a normal step before every upgrade and does not change your contract. The exit code is 0 (holds), 1 (breaks), 2 (a person should look, or no verdict) or 3 (could not run), so it can stop a build.
 
 <details><summary>Add your own calls</summary>
 
@@ -218,7 +251,7 @@ Real calls get old, so add the ones you care about. Values use the names from th
 
 The lock fits contracts with a function `upgrade(new_wasm_hash, operator)`, like the ones from OpenZeppelin.
 
-1. On the page, open **Lock a real contract instead**, then **Make a new lock**. It needs your board and the public addresses of three people: a developer and two witnesses.
+1. On the page, open **Lock your own contract**, then **Make a new lock**. It needs your board and the public addresses of three people: a developer and two witnesses.
 2. Make the lock the admin of your contract: when you deploy it, or later with the function that your contract has for that.
 3. The developer uploads the new code and proposes it. This runs the crash test first. If something breaks, nothing is proposed.
 
@@ -238,25 +271,32 @@ In PowerShell, write the secret like this: `$env:WITNESS_SECRET='S…'; npm run 
 ## How it is built
 
 ```text
-engine/     the crash test. No server and no Node-only code, so the page runs it in your browser
-lock/       proposals, witnesses, the board and the practice town (testnet only)
+engine/     the first look and the verdicts. No server and no Node-only code, so the page runs it in your browser
+rehearsal/  the real run: copies, upgrade and transactions on testnet
+lock/       proposals, witnesses, the board and the practice town
 guard/      the GitHub guard: the approval book, the file for the project and the rule for GitHub
 cli/        the stellar-blast command
 web/        the page
-contracts/  vault, app, gate, approval book, runner and practice, in Rust
+contracts/  gate, approval book, twin, coin, runner, vault, app and practice, in Rust
 firmware/   the approval firmware for the Dabao
 ```
 
-Good places to start reading: [engine/src/crash-test.ts](engine/src/crash-test.ts), [engine/src/judge.ts](engine/src/judge.ts), [contracts/gate/src/lib.rs](contracts/gate/src/lib.rs) and [guard/owner-button.mjs](guard/owner-button.mjs).
+Good places to start reading: [rehearsal/src/run.ts](rehearsal/src/run.ts), [contracts/twin/src/lib.rs](contracts/twin/src/lib.rs), [engine/src/crash-test.ts](engine/src/crash-test.ts), [contracts/gate/src/lib.rs](contracts/gate/src/lib.rs) and [guard/owner-button.mjs](guard/owner-button.mjs).
+
+**How a copy is made.** A contract can only write its own storage. So every copy starts as our contract `twin`, takes over the saved data of the original in its constructor, and then replaces its own code with the code of the original. The address of a copy is known before it exists, so all copies already know each other: every old address in the data and in the calls is exchanged for the new one.
 
 | Stellar tool | What it does here |
 |---|---|
-| RPC `simulateTransaction` with `record_allow_nonroot` | Runs the upgrade and the call together, without signatures |
+| Contracts that make contracts and change their own code | The copies, and the upgrade of one copy of each pair |
+| RPC `sendTransaction` and `getTransaction` | Send every call for real, and read from the ledger what came out |
+| RPC `getLedgerEntries` | Reads the live data for the copies. The guard reads an approval straight from storage, without any library |
+| RPC `simulateTransaction` with `record_allow_nonroot` | The first look: runs the upgrade and a call together, without signatures |
 | Diagnostic events | Show who called whom, and the errors that an app hides |
-| RPC `getEvents` and `getTransaction` | Find the real callers |
+| RPC `getEvents` | Finds the real callers |
 | Contract spec inside the code | Finds functions, inputs and error names |
-| RPC `getLedgerEntries` | Lets the guard read an approval straight from storage, without any library |
-| Soroban Rust SDK 30.0.0 and Stellar CLI 30.0.1 | The six contracts |
+| Signed authorizations | Let several people agree to one call, and let an account play each of them |
+| Friendbot | Pays for everything with play money, so nobody needs a wallet |
+| Soroban Rust SDK 30.0.0 and Stellar CLI 30.0.1 | The eight contracts |
 | `ed25519_verify` in the lock and the approval book | Checks the signature of the board |
 | JavaScript SDK 17.4.0 | Everything the page and the command line send or read |
 | [Stellar Router](https://github.com/Creit-Tech/Stellar-Router-Contract) by Creit Tech | Several calls in one transaction on mainnet. Testnet uses our own small runner |
@@ -265,6 +305,7 @@ Good places to start reading: [engine/src/crash-test.ts](engine/src/crash-test.t
 | On testnet | Address |
 |---|---|
 | Practice: builds a town in one transaction | [`CDCJ4Q…CIJR`](https://stellar.expert/explorer/testnet/contract/CDCJ4QYCZRF452COR7XV4ONIPBGSYQNBFC3JQ7IIMZJCVBPHP3QTCIJR) |
+| Workshop: makes the copies | [`CDFKQA…NAIX`](https://stellar.expert/explorer/testnet/contract/CDFKQATA2G7EXJIH4V3TYPRLT5HLDAAGMHO3FJ56SSQQB3MGSW3ONAIX) |
 | Runner: several calls in one transaction | [`CBEZWI…OM3L`](https://stellar.expert/explorer/testnet/contract/CBEZWINPITMWHWBZEP42W7W44EXT6YNPM3JVN2SQOVWXH35U2JL2OM3L) |
 | Vault on the page | [`CDGWE3…5LWZ`](https://stellar.expert/explorer/testnet/contract/CDGWE3TV5IEMPTGBMHVXC5IFU5PQRASMEDBQCFCZVLZUMC2PM3DA5LWZ) |
 | Its lock | [`CA7FNE…Z3FH`](https://stellar.expert/explorer/testnet/contract/CA7FNET2EI6BKV4JO7SSVG7YMBXHNF5DCFMZX2GSTB2QIANYEVKHZ3FH) |
@@ -275,6 +316,8 @@ Good places to start reading: [engine/src/crash-test.ts](engine/src/crash-test.t
 ## What is unfinished or simplified
 
 - **Not audited, testnet only.** The code that sends transactions refuses to run on mainnet.
+- One real run sends at most 16 calls, the most serious ones first, and makes at most 96 copies. The other calls keep the verdict of the first look.
+- A copy is not the original. It lives at a new address and at the time of testnet, and new accounts sign for it. A contract with a fixed address or date inside its code can behave differently. Then the old code fails on its copy too, and the report says so.
 - The guard was tested with a stand-in for GitHub. It has not guarded a project on GitHub itself yet.
 - The lock has no emergency exit. If the board is lost, the contract can't be upgraded any more. A real version needs a slow recovery path.
 - In the practice lock, the keys of both witnesses are in one browser tab. A real lock never sees them: its witnesses use the command line or GitHub Actions.

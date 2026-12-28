@@ -50,18 +50,25 @@ describe('the ledger has the last word', () => {
   it('and it blames the copy, not the new code, when the old code fails on its copy too', () => {
     const result = pair(broken, broken);
     expect(result.verdict).toBe('cant-tell');
-    expect(settled(test(), result)).toEqual(test());
+    expect(settled(test(), result)).toEqual(test({ reason: 'Works. On a copy, even the old code fails, so this comes from the first look.' }));
   });
   it('and an answer that depends on the time is no difference', () => {
     expect(pair(number(5), number(6), { before: '4' }).verdict).toBe('holds');
     expect(pair(number(5), number(6), { before: '5' }).verdict).toBe('changed');
   });
   it('so the whole report counts again', () => {
-    const report = { contract: 'C', tests: [test(), test({ id: 't2' })], interface: { removed: [], added: [], changed: [] } } as unknown as Report;
+    const report = { contract: 'C', tests: [test(), test({ id: 't2' })], interface: { removed: [], added: [], changed: [] }, notes: ['Old.'] } as unknown as Report;
     const results: RealResult[] = [{ ...pair(run(), broken), id: 't2' }];
     const after = withRealRun(report, { startedAt: '', setup: [], copies: [], results });
     expect(after.outcome).toBe('breaks');
     expect(after.counts).toMatchObject({ holds: 1, breaks: 1 });
     expect(after.real?.results).toBe(results);
+    expect(after.notes).toEqual(['Old.']);
+  });
+  it('and the report says for how many calls a copy was no help', () => {
+    const report = { contract: 'C', tests: [test(), test({ id: 't2' })], interface: { removed: [], added: [], changed: [], canUpgradeAgain: true }, notes: [] } as unknown as Report;
+    const after = withRealRun(report, { startedAt: '', setup: [], copies: [], results: [pair(broken, broken), { ...pair(run(), run()), id: 't2' }] });
+    expect(after.outcome).toBe('holds');
+    expect(after.notes).toEqual([expect.stringMatching(/^1 of the 2 calls that were sent does not work on a copy/)]);
   });
 });

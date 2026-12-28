@@ -1,4 +1,4 @@
-import { Account, authorizeEntry, BASE_FEE, Keypair, Operation, rpc, TransactionBuilder, xdr, type Transaction } from '@stellar/stellar-sdk';
+import { Account, Address, Asset, authorizeEntry, BASE_FEE, Keypair, Operation, rpc, TransactionBuilder, xdr, type Transaction } from '@stellar/stellar-sdk';
 import { BlastError, runnerArgs, signerOf, type Call, type NetworkConfig } from '@blast-radius/engine';
 
 /** A contract said no. `code` is its own error number. */
@@ -17,6 +17,20 @@ export interface Receipt {
   value: xdr.ScVal | null;
 }
 
+/** One call that was sent. When it failed inside of a runner, `runner` is its address, and the transaction around it worked. */
+export type Attempt = Landed & { runner?: string };
+
+export interface Help {
+  /** Who has to agree to what. A dry run that fails can't tell. */
+  like?: xdr.SorobanAuthorizationEntry[];
+  /** Gives money when the call costs more than its sender has. The rent of a big contract can be hundreds of XLM. */
+  sponsor?: Keypair;
+}
+
+/** An account must keep a little money, or it can't exist. In stroops. */
+const RESERVE = 20_000_000n;
+const inXlm = (stroops: bigint) => `${stroops / 10_000_000n}.${String(stroops % 10_000_000n).padStart(7, '0')}`;
+
 /** A transaction that is on the ledger, whatever came out. */
 export type Landed = rpc.Api.GetSuccessfulTransactionResponse | rpc.Api.GetFailedTransactionResponse;
 
@@ -28,6 +42,18 @@ function refusal(text: string): Refused {
   const code = /Error\(Contract, #(\d+)\)/.exec(text)?.[1];
   const first = /HostError: (Error\([^)]*\))/.exec(text)?.[1] ?? text.split('\n')[0]!.slice(0, 160);
   return new Refused(code ? Number(code) : null, first);
+}
+
+/** What the sender of a transaction agrees to: this call, and the calls inside of it. */
+function bySending(contract: string, fn: string, args: xdr.ScVal[], calls: xdr.SorobanAuthorizationEntry[]): xdr.SorobanAuthorizationEntry {
+  return new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        new xdr.InvokeContractArgs({ contractAddress: new Address(contract).toScAddress(), functionName: fn, args })),
+      subInvocations: calls.map(({ rootInvocation }) => rootInvocation),
+    }),
+  });
 }
 
 /** Public servers have bad moments. Asking again is safe for every question, because even the same transaction counts only once. */
@@ -151,47 +177,65 @@ export class Sender {
 
   /**
    * Sends one call, also when it is going to fail, so that the failure is on the ledger for everybody to see. The first
-   * signer pays. `like` tells who has to agree to what, because a dry run that fails can't.
+   * signer pays.
    */
-  attempt(signers: [Keypair, ...Keypair[]], call: Call, like?: () => Promise<xdr.SorobanAuthorizationEntry[]>): Promise<Landed> {
-    return this.inTurn(signers[0], () => this.attemptNow(signers, call, like));
+  attempt(signers: [Keypair, ...Keypair[]], call: Call, help: Help = {}): Promise<Attempt> {
+    return this.inTurn(signers[0], () => this.attemptNow(signers, call, help));
   }
 
-  private async attemptNow(signers: [Keypair, ...Keypair[]], call: Call, like?: () => Promise<xdr.SorobanAuthorizationEntry[]>): Promise<Landed> {
+  private async attemptNow(signers: [Keypair, ...Keypair[]], call: Call, { like, sponsor }: Help): Promise<Attempt> {
     const [payer] = signers;
-    const account = await this.ready(payer);
+    const [account, has] = await Promise.all([this.ready(payer), sponsor ? this.money(payer.publicKey()) : 0n]);
     const pack = (contract: string, fn: string, args: xdr.ScVal[], auth?: xdr.SorobanAuthorizationEntry[]) =>
       this.pack(new Account(account.accountId(), account.sequenceNumber()), [Operation.invokeContractFunction({ contract, function: fn, args, ...(auth ? { auth } : {}) })]);
     const ask = (tx: Transaction) => this.api.simulateTransaction(tx, undefined, 'record_allow_nonroot');
-    const land = async (tx: Transaction) => { tx.sign(payer); return this.deliver(tx); };
+    const land = async (tx: Transaction) => {
+      const short = BigInt(tx.fee) + RESERVE - has;
+      if (sponsor && short > 0n) await this.send(sponsor, Operation.payment({ destination: payer.publicKey(), asset: Asset.native(), amount: inXlm(short) }));
+      tx.sign(payer);
+      return this.deliver(tx);
+    };
 
-    let tx = pack(call.contract, call.fn, call.args);
-    let dry = await ask(tx);
+    /** The payer agrees by sending. Everybody else has to sign. */
+    const sign = async (agreed: xdr.SorobanAuthorizationEntry[]) => {
+      if (!agreed.some(signerOf)) return agreed;
+      const { sequence } = await this.api.getLatestLedger();
+      return Promise.all(agreed.map((entry) => {
+        const signer = signers.find((key) => key.publicKey() === signerOf(entry));
+        return signer ? authorizeEntry(entry, signer, sequence + 100, this.network.passphrase) : entry;
+      }));
+    };
+
+    const tx = pack(call.contract, call.fn, call.args);
+    const dry = await ask(tx);
     if (!rpc.Api.isSimulationError(dry)) {
-      const agreed = dry.result?.auth ?? [];
-      if (agreed.some(signerOf)) {
-        const { sequence } = await this.api.getLatestLedger();
-        const signed = await Promise.all(agreed.map((entry) => {
-          const signer = signers.find((key) => key.publicKey() === signerOf(entry));
-          return signer ? authorizeEntry(entry, signer, sequence + 100, this.network.passphrase) : entry;
-        }));
-        tx = pack(call.contract, call.fn, call.args, signed);
-        dry = await this.api.simulateTransaction(tx); // the signatures are records too, and need their place
-        if (rpc.Api.isSimulationError(dry)) throw refusal(dry.error);
-      }
-      return land(rpc.assembleTransaction(tx, dry).build());
+      const auth = await sign(dry.result?.auth ?? []);
+      if (!auth.some(signerOf)) return land(rpc.assembleTransaction(tx, dry).build());
+      const signed = pack(call.contract, call.fn, call.args, auth);
+      const needs = await this.api.simulateTransaction(signed); // the signatures are records too, and need their place
+      if (rpc.Api.isSimulationError(needs)) throw refusal(needs.error);
+      return land(rpc.assembleTransaction(signed, needs).build());
     }
 
     // A dry run that fails does not say what the call needs. Inside of a runner that forgives failures it does.
     const [runner] = this.network.runners;
-    const forgiving = pack(runner!.id, 'exec', runnerArgs(payer.publicKey(), [call], runner!.layout, 1));
+    if (call.contract === runner!.id) throw refusal(dry.error); // no contract can call itself
+    const inside = runnerArgs(payer.publicKey(), [call], runner!.layout, 1);
+    if (like) {
+      // Everybody signs, so the call can only fail for its own reason. Then it goes out alone, and the whole transaction fails.
+      const auth = await sign(like);
+      const needs = await this.api.simulateTransaction(pack(runner!.id, 'exec', inside, [
+        bySending(runner!.id, 'exec', inside, auth.filter((entry) => !signerOf(entry))), ...auth.filter(signerOf),
+      ]));
+      if (!rpc.Api.isSimulationError(needs)) {
+        return land(rpc.assembleTransaction(pack(call.contract, call.fn, call.args, auth), { ...needs, result: { ...needs.result!, auth } }).build());
+      }
+    }
+    // Nobody knows who would have to sign, so the failure stays inside of the runner.
+    const forgiving = pack(runner!.id, 'exec', inside);
     const needs = await ask(forgiving);
     if (rpc.Api.isSimulationError(needs)) throw refusal(needs.error);
-    const auth = await like?.().catch(() => null);
-    // With one signer the call can go out alone, and the whole transaction fails. With more, the failure stays inside.
-    const alone = auth && !auth.some(signerOf);
-    const ready = alone ? rpc.assembleTransaction(tx, { ...needs, result: { ...needs.result!, auth } }) : rpc.assembleTransaction(forgiving, needs);
-    return land(ready.build());
+    return { ...await land(rpc.assembleTransaction(forgiving, needs).build()), runner: runner!.id };
   }
 
   /** Who has to agree to what, when `payer` sends this call. Nothing is sent. */

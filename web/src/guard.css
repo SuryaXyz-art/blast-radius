@@ -3,12 +3,14 @@
 .guard :focus-visible { box-shadow: 0 0 0 3px var(--paper); }
 .guard-head { display: grid; grid-template-columns: auto minmax(18rem, 34rem); justify-content: space-between; align-items: end; gap: 1rem 3rem; }
 .guard-head h2 { max-width: 11em; }
-#practice-room { margin-top: 2.2rem; }
+#guard-form { margin-top: 2rem; }
+#practice > p { max-width: 70ch; }
+#practice-room { margin-top: 1.4rem; }
 .gate-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem 1.5rem; margin-bottom: .8rem; }
 .guard :is(.gate-head, .thief) h3 { margin: 0; }
 #practice-room .guard-status { margin: 0 0 .6rem; min-height: 0; }
 .fine { margin-top: 1.2rem; }
-.real { margin-top: 1.4rem; border-top: 2px solid var(--ink); padding-top: .5rem; }
+.real { margin-top: 2.4rem; border-top: 2px solid var(--ink); padding-top: .5rem; }
 .ask { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; margin-top: .6rem; }
 .ask label { display: grid; gap: .25rem; font-weight: 700; flex: 0 1 30rem; min-width: 0; }
 .ask button { min-height: 54px; }
@@ -95,7 +97,7 @@
 }
 
 /* A lock for a real contract, in the dark room of the practice lock. */
-.lock .real { margin-top: 2.4rem; border-color: #5d6166; }
+.lock .real { border-color: #5d6166; }
 .lock .guard-status { color: var(--tape); }
 .lock h3 { margin: 0; }
 .lock :is(code, pre) { font-family: var(--mono); font-size: .92em; overflow-wrap: anywhere; color: var(--paper); }

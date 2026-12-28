@@ -93,14 +93,15 @@ const realLock = new RealLockRoom($<HTMLElement>('#real-lock-room'), desk, testO
   remember('lock', lock, 'real-lock');
 });
 new LockRoom($<HTMLElement>('#lock-room'), lab, desk);
-new PracticeRoom($<HTMLElement>('#practice-room'), desk);
+const practice = new PracticeRoom($<HTMLElement>('#practice-room'), desk);
+$('#practice').addEventListener('toggle', () => practice.boardChanged());
 new BoardSign($<HTMLElement>('#board-sign'), desk);
 
 const guardForm = $<HTMLFormElement>('#guard-form');
 guardForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const project = String(new FormData(guardForm).get('project')).trim();
-  remember('project', project, 'real');
+  remember('project', project, 'guard');
   guard.show(project);
 });
 lockForm.addEventListener('submit', (event) => {
@@ -119,7 +120,17 @@ const asked = new URLSearchParams(location.search);
 for (const [name, form, room] of [['project', guardForm, guard], ['lock', lockForm, realLock]] as const) {
   const value = asked.get(name);
   if (!value) continue;
-  form.closest('details')!.open = true;
+  form.closest('details')?.setAttribute('open', '');
   form.querySelector('input')!.value = value;
   room.show(value);
+}
+
+// The project in the form is the example. GitHub answers only a few questions per hour, so this waits until somebody gets there.
+const example = guardForm.querySelector('input')!.value;
+if (example && !asked.has('project')) {
+  new IntersectionObserver(([form], watcher) => {
+    if (!form!.isIntersecting) return;
+    watcher.disconnect();
+    guard.show(example);
+  }).observe(guardForm);
 }

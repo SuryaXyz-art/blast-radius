@@ -203,7 +203,7 @@ export class Lab {
     $('#tests').replaceChildren(...tests.map((t) => el('li', { 'data-state': t.verdict },
       el('span', { class: 'sign' }, `${VERDICT[t.verdict].sign} ${VERDICT[t.verdict].word}`),
       el('span', { class: 'what' }, names.action(t)),
-      el('span', { class: 'why' }, names.outcome(t)),
+      el('span', { class: 'why' }, `${names.outcome(t)}${real.get(t.id)?.verdict === 'cant-tell' ? ' On a copy, even the old code fails.' : ''}`),
       this.proof(real.get(t.id)))));
     const [copy] = report.real?.copies ?? [];
     const list: [string, string | Node][] = [

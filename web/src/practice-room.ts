@@ -38,10 +38,10 @@ export class PracticeRoom extends Room implements DeskUser {
     return this.shop.waiting.filter((change) => !this.presses.has(nameOf(change)));
   }
 
-  /** A real board on the desk beats a drawing. So nobody has to tell the page that it is there. */
+  /** A real board on the desk beats a drawing. So nobody has to tell the page that it is there. Nothing happens in a closed room. */
   boardChanged(): void {
     const { dabao, link } = this.desk;
-    if (dabao && link === 'ready' && dabao !== this.board && !this.drawing) {
+    if (this.root.closest('details')?.open && dabao && link === 'ready' && dabao !== this.board && !this.drawing) {
       if (this.board instanceof DrawnBoard && this.board.waits) return this.board.waits.swap(Promise.resolve(dabao));
       if (!this.busy && this.presses.size === 0 && this.shop.landed.length === 0) {
         this.renew(dabao);
@@ -185,7 +185,7 @@ export class PracticeRoom extends Room implements DeskUser {
         this.place === 'thief' ? this.drawStamp() : null) : null,
       landed.length > 0 ? el('h3', {}, 'Already in your shop') : null,
       landed.length > 0 ? el('ul', { class: 'mainline' }, ...landed.map((change) => this.drawLanded(change))) : null,
-      el('p', { class: 'row fine' }, 'This page plays the part of GitHub here. The signatures and the approval book are real.',
+      el('p', { class: 'row fine' },
         this.book ? onStellar('contract', this.book.id, 'See your book on Stellar') : null,
         landed.length > 0 || this.presses.size > 0 ? this.button('try-again', 'Start over', () => this.startOver()) : null),
     ];

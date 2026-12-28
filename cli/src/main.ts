@@ -4,8 +4,8 @@ import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
-import { fund, Gate, NOT_LOCKED, obedience, Sender } from '@blast-radius/lock';
-import { BlastError, crashTest, hashPlan, NETWORKS, replay, RpcGateway, TESTNET, type CrashTestOptions, type CustomCall, type PlannedCall, type Recording, type Report } from '@blast-radius/engine';
+import { DEPLOYED, fund, Gate, NOT_LOCKED, obedience, Sender, type Town } from '@blast-radius/lock';
+import { BlastError, crashTest, hashPlan, NETWORKS, replay, RpcGateway, TESTNET, type CrashTestOptions, type CustomCall, type PlannedCall, type Progress, type Recording, type Report } from '@blast-radius/engine';
 import { realRun, repeatable, upload, type RealStep } from '@blast-radius/rehearsal';
 import { guard } from './guard.js';
 import { painter, printReport, type Paint } from './print.js';
@@ -18,7 +18,8 @@ only read, so this is safe for contracts on mainnet too.
   stellar-blast <contract> --code <hash>      test code that is already uploaded
   stellar-blast <contract> --wasm <file>      test a file (on testnet, it is uploaded for you)
   stellar-blast <contract> --sabotage         test broken code, to see the alarm work
-  stellar-blast --demo                        replay a recorded run, no internet needed
+  stellar-blast --demo                        the example of the page: a vault, three apps and a bad idea
+  stellar-blast --replay                      show a recorded run again, no internet needed
   stellar-blast propose <gate> <contract> --code <hash> --json <file>
                                               propose new code at an approval lock (testnet)
   stellar-blast witness <gate> --plan <file>  be a witness for an approval lock (testnet)
@@ -27,7 +28,7 @@ only read, so this is safe for contracts on mainnet too.
 
 Options
   --network <name>       where the contract lives: mainnet (default) or testnet
-  --quick                only look: nothing is copied and nothing is sent
+  --quick                only look: nothing is copied and nothing is sent (not for propose and witness)
   --tests <file>         your own calls, as JSON (see README)
   --plan <file>          repeat the exact calls of a saved report
   --operator <address>   the account that upgrades, if it is not found
@@ -72,8 +73,18 @@ async function readTestFile(path: string): Promise<TestFile> {
   return file;
 }
 
-/** Runs the real engine on saved answers from Stellar. Always exits with 0, because the break is the point. */
+/** The example of the page, with real transactions. Exits with 0 when it worked, because the break is the point. */
 async function demo(paint: Paint, showAll: boolean): Promise<number> {
+  const file = new URL('../../web/src/demo-town.json', import.meta.url);
+  const { town, plan } = JSON.parse(await readFile(file, 'utf8')) as { town: Town; plan: PlannedCall[] };
+  console.log(`\nA vault on Stellar testnet, and three apps that use it. Its new code renames one key in the storage.`);
+  const { report, complete } = await test({ network: TESTNET, contract: town.vault, newCode: DEPLOYED.codes.vaultBad, plan });
+  console.log(printReport(report, paint, showAll));
+  return complete && report.outcome === 'breaks' ? 0 : EXIT['no-verdict'];
+}
+
+/** Runs the engine on saved answers from Stellar. Always exits with 0, because the break is the point. */
+async function replayed(paint: Paint, showAll: boolean): Promise<number> {
   const file = new URL('../../examples/mainnet-sabotage.json.gz', import.meta.url);
   const recording = JSON.parse(gunzipSync(await readFile(file)).toString('utf8')) as Recording;
   const report = await replay(recording);
@@ -114,13 +125,20 @@ const DOING: Record<RealStep, string> = {
 /** Writes over the same line again and again, when a person is watching. */
 const status = (text: string) => process.stderr.isTTY && process.stderr.write(`\r\x1b[K${text}`);
 
-interface TestOptions extends CrashTestOptions { quick: boolean; payer?: Keypair }
+interface TestOptions extends CrashTestOptions { payer?: Keypair }
 
 /** Looks at the live network first, and then sends the same calls for real, on copies. `complete` is false when that was not possible. */
-async function test({ quick, payer, ...options }: TestOptions): Promise<{ report: Report; complete: boolean }> {
+async function test({ payer, ...options }: TestOptions, quick = false): Promise<{ report: Report; complete: boolean }> {
   const gateway = new RpcGateway(options.network);
+  let looked = 0;
+  const onProgress = (p: Progress) => {
+    if (p.stage === 'loading') status('Reading the contract…');
+    if (p.stage === 'finding-callers') status('Reading who used it this week…');
+    if (p.stage === 'testing') status(`Looking at calls from ${p.transactions} transactions…`);
+    if (p.stage === 'result') status(`Looked at ${++looked} ${looked === 1 ? 'call' : 'calls'}…`);
+  };
   try {
-    const look = await crashTest({ ...options, gateway });
+    const look = await crashTest({ ...options, gateway, onProgress });
     const useful = repeatable(look).length;
     if (quick || useful === 0) return { report: look, complete: true };
     let done = 0;
@@ -164,7 +182,7 @@ async function propose(gateId: string | undefined, options: TestOptions, saveTo:
 }
 
 /** Runs the tests of the open proposal on this computer, and passes it only if nothing breaks. */
-async function witness(gateId: string | undefined, planFile: string | undefined, quick: boolean, paint: Paint): Promise<number> {
+async function witness(gateId: string | undefined, planFile: string | undefined, paint: Paint): Promise<number> {
   if (!gateId || !StrKey.isValidContract(gateId) || !planFile) throw new BlastError('BAD_INPUT', 'Give the address of the lock and the test plan.', 'See --help.');
   const key = secretKey('WITNESS_SECRET', 'witness');
   const plan = await readPlan(planFile);
@@ -173,7 +191,7 @@ async function witness(gateId: string | undefined, planFile: string | undefined,
   const proposal = await gate.open();
   if (!proposal) throw new BlastError('NOT_FOUND', 'This lock has no open proposal.');
   if (hashPlan(plan) !== proposal.testsHash) throw new BlastError('BAD_INPUT', 'This test plan is not the one in the proposal.');
-  const { report, complete } = await test({ network: TESTNET, contract: proposal.target, newCode: proposal.codeHash, plan, quick });
+  const { report, complete } = await test({ network: TESTNET, contract: proposal.target, newCode: proposal.codeHash, plan });
   console.log(printReport(report, paint, false));
   if (report.outcome !== 'holds' || !complete) {
     console.log('Not passed. The witness signed nothing.');
@@ -203,7 +221,7 @@ async function main(argv: string[]): Promise<number> {
     args: argv,
     allowPositionals: true,
     options: {
-      code: { type: 'string' }, wasm: { type: 'string' }, sabotage: { type: 'boolean' }, demo: { type: 'boolean' }, quick: { type: 'boolean', default: false },
+      code: { type: 'string' }, wasm: { type: 'string' }, sabotage: { type: 'boolean' }, demo: { type: 'boolean' }, replay: { type: 'boolean' }, quick: { type: 'boolean', default: false },
       network: { type: 'string', default: 'mainnet' }, tests: { type: 'string' }, plan: { type: 'string' }, operator: { type: 'string' },
       'upgrade-fn': { type: 'string' }, runner: { type: 'string' }, rpc: { type: 'string', multiple: true },
       book: { type: 'string' }, commit: { type: 'string' }, json: { type: 'string' }, all: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
@@ -215,8 +233,10 @@ async function main(argv: string[]): Promise<number> {
   }
   const paint = painter(Boolean(process.stdout.isTTY) && !process.env['NO_COLOR']);
   if (values.demo) return demo(paint, values.all ?? false);
+  if (values.replay) return replayed(paint, values.all ?? false);
 
-  if (positionals[0] === 'witness') return witness(positionals[1], values.plan, values.quick, paint);
+  if (values.quick && ['witness', 'propose'].includes(positionals[0]!)) throw new BlastError('BAD_INPUT', 'A quick look is not enough for a lock. Leave --quick out.');
+  if (positionals[0] === 'witness') return witness(positionals[1], values.plan, paint);
   if (positionals[0] === 'guard') return guard(positionals[1], values.book, values.commit, paint);
 
   const proposing = positionals[0] === 'propose';
@@ -236,24 +256,17 @@ async function main(argv: string[]): Promise<number> {
   const { code, payer } = values.sabotage ? { code: 'sabotage' } : values.code ? { code: values.code } : await bring(values.wasm!, network.name === 'testnet' && !values.quick);
   const file = values.tests ? await readTestFile(values.tests) : {};
 
-  let done = 0;
   const options: TestOptions = {
-    network, contract, newCode: code, quick: values.quick, ...(payer ? { payer } : {}),
+    network, contract, newCode: code, ...(payer ? { payer } : {}),
     ...(values.operator ? { operator: values.operator } : {}),
     ...(values['upgrade-fn'] ? { upgradeFn: values['upgrade-fn'] } : {}),
     ...(values.plan ? { plan: await readPlan(values.plan) } : {}),
     ...(file.after ? { after: file.after } : {}),
     ...(file.calls ? { custom: file.calls } : {}),
-    onProgress: (p) => {
-      if (p.stage === 'loading') status('Reading the contract…');
-      if (p.stage === 'finding-callers') status('Reading who used it this week…');
-      if (p.stage === 'testing') status(`Testing calls from ${p.transactions} transactions…`);
-      if (p.stage === 'result') status(`${++done} ${done === 1 ? 'call' : 'calls'} tested…`);
-    },
   };
 
   if (proposing) return propose(positionals[1], options, values.json, paint);
-  const { report, complete } = await test(options);
+  const { report, complete } = await test(options, values.quick);
   console.log(printReport(report, paint, values.all ?? false));
   if (values.json) {
     await writeFile(values.json, `${JSON.stringify(report, null, 2)}\n`);

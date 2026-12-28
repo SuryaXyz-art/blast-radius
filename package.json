@@ -23,6 +23,7 @@
     "check": "npm run typecheck && npm test",
     "blast": "node cli/dist/main.js",
     "demo": "npm run --silent build && node cli/dist/main.js --demo",
+    "replay": "npm run --silent build && node cli/dist/main.js --replay",
     "live-check": "npm run --silent build && node scripts/live-check.mjs",
     "lock-check": "npm run --silent build && node scripts/lock-check.mjs",
     "guard-check": "npm run --silent build && node scripts/guard-check.mjs",

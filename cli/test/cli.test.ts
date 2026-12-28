@@ -7,8 +7,8 @@ const run = (...args: string[]) => spawnSync(process.execPath, [main, ...args], 
 const C = 'CALFCZ4TY2CLHDHNJWCZX6JKYGUPV7P3GNQ3UVABXNE5JCV2E774APUM';
 
 describe('stellar-blast (needs npm run build)', () => {
-  it('replays the demo without the internet', () => {
-    const { status, stdout } = run('--demo');
+  it('shows a recorded run again without the internet', () => {
+    const { status, stdout } = run('--replay');
     expect(status).toBe(0);
     expect(stdout).toMatch(/\d+ of \d+ calls break\. \d+ other apps are affected\./);
     expect(stdout).toContain('HIDDEN BREAK');
@@ -29,6 +29,8 @@ describe('stellar-blast (needs npm run build)', () => {
     [['propose', C, C, '--code', 'ab', '--json', 'report.json'], 3, 'PROPOSER_SECRET'],
     [['witness', C], 3, 'the test plan'],
     [['witness', C, '--plan', 'missing.json'], 3, 'WITNESS_SECRET'],
+    [['witness', C, '--plan', 'missing.json', '--quick'], 3, 'A quick look is not enough'],
+    [['propose', C, C, '--code', 'ab', '--json', 'report.json', '--quick'], 3, 'A quick look is not enough'],
     [[C, '--sabotage', '--plan', 'package.json'], 3, 'no test plan'],
     [['guard', 'demo/shop'], 3, 'address of the approval book'],
     [['guard', '--book', C], 3, 'the project'],

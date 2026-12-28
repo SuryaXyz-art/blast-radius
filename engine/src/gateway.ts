@@ -32,6 +32,8 @@ export interface Gateway {
   contract(id: string): Promise<ContractState | null>;
   code(hash: string): Promise<Uint8Array | null>;
   simulate(tx: Transaction, lane: number): Promise<rpc.Api.SimulateTransactionResponse>;
+  /** Saved records, exactly as the network keeps them. Missing ones are left out. */
+  entries(keys: xdr.LedgerKey[]): Promise<rpc.Api.LedgerEntryResult[]>;
 }
 
 export interface GatewayOptions {
@@ -44,6 +46,9 @@ export interface GatewayOptions {
   retryMs?: number;
   timeoutMs?: number;
 }
+
+/** A server gives at most this many records per question. */
+const RECORDS = 200;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -173,6 +178,14 @@ export class RpcGateway implements Gateway {
 
   simulate(tx: Transaction, lane: number) {
     return this.ask((s) => s.simulateTransaction(tx, undefined, 'record_allow_nonroot'), lane % this.lanes);
+  }
+
+  async entries(keys: xdr.LedgerKey[]) {
+    const pages = Array.from({ length: Math.ceil(keys.length / RECORDS) }, (_, i) => keys.slice(i * RECORDS, (i + 1) * RECORDS));
+    // A temporary record is gone when its time is over, although some servers still show it for a while.
+    const alive = (now: number) => ({ key, liveUntilLedgerSeq: end = now }: rpc.Api.LedgerEntryResult) =>
+      key.type !== 'contractData' || key.contractData.durability.name !== 'temporary' || end >= now;
+    return (await Promise.all(pages.map((page) => this.ask((s) => s.getLedgerEntries(...page))))).flatMap(({ entries, latestLedger }) => entries.filter(alive(latestLedger)));
   }
 
   /** Asks one server, with retries. Without a fixed lane, each retry moves to the next server. */

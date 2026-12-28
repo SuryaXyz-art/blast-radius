@@ -18,7 +18,9 @@ import { RealLockRoom, type Crew } from './real-lock-room.js';
 import { canUseBoard } from './serial-board.js';
 import { CODE_NAME, type CodeName } from './words.js';
 
-const lab = new Lab();
+// A press on the real button goes to the first room that can use it. The sign in the corner takes the rest.
+const desk = new Desk();
+const lab = new Lab(desk);
 const town: Town = demo.town;
 lab.showTown(town);
 lab.stage.reset();
@@ -66,11 +68,14 @@ crates.addEventListener('submit', (event) => {
   void test(job);
 });
 
-$<HTMLFormElement>('#own-form').addEventListener('submit', (event) => {
+$<HTMLFormElement>('#own-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = new FormData(event.target as HTMLFormElement);
-  const network = NETWORKS[form.get('network') as string]!;
-  testOnStage({ network, contract: String(form.get('contract')).trim(), newCode: String(form.get('code')).trim() || 'sabotage' });
+  const file = form.get('file') as File;
+  testOnStage({
+    network: NETWORKS[form.get('network') as string]!, contract: String(form.get('contract')).trim(),
+    newCode: String(form.get('code')).trim() || 'sabotage', ...(file.size > 0 ? { file: new Uint8Array(await file.arrayBuffer()) } : {}),
+  });
 });
 
 /** The address of the page leads back to what is shown, so the owner can keep it as a bookmark. */
@@ -80,8 +85,6 @@ const remember = (name: 'project' | 'lock', value: string, place: string) => {
   history.replaceState(null, '', `?${query.toString().replaceAll('%2F', '/')}#${place}`);
 };
 
-// A press on the real button goes to the first of them that can use it. The sign in the corner takes the rest.
-const desk = new Desk();
 const guard = new GuardRoom($<HTMLElement>('#guard-room'), desk);
 const lockForm = $<HTMLFormElement>('#lock-form');
 const realLock = new RealLockRoom($<HTMLElement>('#real-lock-room'), desk, testOnStage, (lock) => {

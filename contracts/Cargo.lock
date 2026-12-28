@@ -227,6 +227,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "blast-coin"
+version = "1.0.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "blast-gate"
 version = "1.0.0"
 dependencies = [
@@ -243,6 +250,13 @@ dependencies = [
 
 [[package]]
 name = "blast-runner"
+version = "1.0.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "blast-twin"
 version = "1.0.0"
 dependencies = [
  "soroban-sdk",

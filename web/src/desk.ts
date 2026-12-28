@@ -46,7 +46,7 @@ export class Desk {
   /** What a press on the real button approves right now. */
   question: string | null = null;
   private readonly users: DeskUser[] = [];
-  private paid: Promise<Keypair> | null = null;
+  private paid: Promise<unknown> | null = null;
   private readonly books = new Map<string, Promise<Book>>();
   private chooseAgain = false;
   /** Runs from the moment when the USB link was cut. */
@@ -197,13 +197,27 @@ export class Desk {
     localStorage.setItem(SAVED, JSON.stringify(this.memory));
   }
 
-  /** An account with play money for the fees. It has no other power, because only the board can approve. */
-  payer(): Promise<Keypair> {
+  /**
+   * An account with at least this much play money, in XLM, for the fees. It has no other power, because only the board
+   * can approve. So a new account can take over when the old one is nearly empty.
+   */
+  payer(xlm = 10): Promise<Keypair> {
+    const turn = (this.paid ?? Promise.resolve()).catch(() => {}).then(() => this.findPayer(BigInt(xlm) * 10_000_000n));
+    this.paid = turn;
+    return turn;
+  }
+
+  private async findPayer(needs: bigint): Promise<Keypair> {
     this.memory.payer ||= Keypair.random().secret();
-    const key = Keypair.fromSecret(this.memory.payer);
-    this.paid ??= this.sender.account(key.publicKey()).then(async (there) => { if (!there) await fund(key.publicKey()); return key; });
-    this.paid.catch(() => { this.paid = null; });
-    return this.paid;
+    const old = Keypair.fromSecret(this.memory.payer);
+    const has = await this.sender.money(old.publicKey());
+    if (has >= needs) return old;
+    // The faucet gives money only once to an account.
+    const key = has === 0n ? old : Keypair.random();
+    await fund(key.publicKey());
+    this.memory.payer = key.secret();
+    this.save();
+    return key;
   }
 }
 

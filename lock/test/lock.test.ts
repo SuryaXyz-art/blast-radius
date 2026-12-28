@@ -1,4 +1,4 @@
-import { Account, Keypair, Operation, rpc } from '@stellar/stellar-sdk';
+import { Account, Address, Keypair, Operation, rpc, SorobanDataBuilder, StrKey, xdr, type Transaction } from '@stellar/stellar-sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hashReport, MAINNET, TESTNET, type Report } from '@blast-radius/engine';
 import { bytes, Gate, hex, proposalDigest, protocol, Refused, Sender, SoftwareBoard, type Proposal } from '../src/index.js';
@@ -90,6 +90,47 @@ describe('a server of Stellar', () => {
     await vi.runAllTimersAsync();
     await Promise.all([good, bad]);
     expect(sent).toHaveBeenCalledTimes(4); // once more, and not for ever
+  });
+  describe('gets a call that fails', () => {
+    const [payer, friend] = [Keypair.random(), Keypair.random()];
+    const shop = StrKey.encodeContract(new Uint8Array(32).fill(1));
+    const call = { contract: shop, fn: 'buy', args: [new Address(payer.publicKey()).toScVal()] };
+    const agreement = (who: Keypair | null) => new xdr.SorobanAuthorizationEntry({
+      credentials: who ? xdr.SorobanCredentials.sorobanCredentialsAddress(new xdr.SorobanAddressCredentials({
+        address: new Address(who.publicKey()).toScAddress(), nonce: 1n, signatureExpirationLedger: 0, signature: xdr.ScVal.scvVoid(),
+      })) : xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+      rootInvocation: new xdr.SorobanAuthorizedInvocation({
+        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(new xdr.InvokeContractArgs({ contractAddress: new Address(shop).toScAddress(), functionName: 'buy', args: call.args })),
+        subInvocations: [],
+      }),
+    });
+    const invoked = (tx: Transaction) => {
+      const { func, auth } = tx.operations[0] as unknown as { func: xdr.HostFunction; auth: xdr.SorobanAuthorizationEntry[] };
+      if (func.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a call');
+      return { fn: func.invokeContract.functionName.toString(), auth: auth.map(({ credentials }) => credentials.type) };
+    };
+
+    /** A network where `buy` always fails, except inside of a runner that forgives it. */
+    async function attempt(signers: [Keypair, ...Keypair[]], agreed: (Keypair | null)[]) {
+      vi.useFakeTimers();
+      vi.spyOn(Sender.prototype, 'account').mockImplementation(async (address) => new Account(address, '1'));
+      vi.spyOn(rpc.Server.prototype, 'simulateTransaction').mockImplementation(async (tx) => (invoked(tx as Transaction).fn === 'buy'
+        ? { error: 'HostError: Error(Contract, #1)', events: [], id: '1', latestLedger: 7, _parsed: true }
+        : { transactionData: new SorobanDataBuilder(), minResourceFee: '5', result: { auth: [], retval: xdr.ScVal.scvVoid() }, events: [], id: '1', latestLedger: 7, _parsed: true }) as never);
+      const sent = vi.spyOn(rpc.Server.prototype, 'sendTransaction').mockResolvedValue({ status: 'PENDING', hash: 'abc' } as never);
+      vi.spyOn(rpc.Server.prototype, 'getTransaction').mockResolvedValue({ status: 'FAILED' } as never);
+      const landed = sender.attempt(signers, call, async () => agreed.map(agreement));
+      await vi.runAllTimersAsync();
+      expect(await landed).toMatchObject({ status: 'FAILED', txHash: 'abc' });
+      expect(sent).toHaveBeenCalledTimes(1);
+      return invoked(sent.mock.calls[0]![0] as Transaction);
+    }
+    it('and sends it anyway, so that the failure is on the ledger', async () => {
+      expect(await attempt([payer], [null])).toEqual({ fn: 'buy', auth: ['sorobanCredentialsSourceAccount'] });
+    });
+    it('and keeps the failure inside of a runner when somebody else has to sign too', async () => {
+      expect(await attempt([payer, friend], [null, friend])).toMatchObject({ fn: 'exec' });
+    });
   });
   it('gets plain words when it stays silent', async () => {
     vi.useFakeTimers();

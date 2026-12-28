@@ -3,7 +3,7 @@ import { toHex } from './gateway.js';
 import { tally, worst } from './judge.js';
 import { callKey } from './tests-from.js';
 import { BlastError } from './errors.js';
-import type { AppResult, InterfaceDiff, Outcome, PlannedCall, Report, TestCase, TestResult, Verdict } from './types.js';
+import type { AppResult, Call, InterfaceDiff, Outcome, PlannedCall, Report, TestCase, TestResult, Verdict } from './types.js';
 
 /** Short text for people. The exact value stays in the transaction it came from. */
 export function showValue(value: xdr.ScVal): string {
@@ -24,19 +24,21 @@ export function hashTests(tests: TestCase[]): string {
   return toHex(hash(new TextEncoder().encode(list)));
 }
 
-export function toPlan(tests: TestCase[]): PlannedCall[] {
-  return tests.map(({ call, source }) => ({ contract: call.contract, fn: call.fn, args: call.args.map((a) => a.toXdr('base64')), source }));
-}
+/** A call as text, to save it or to send it to somebody. */
+export const saved = ({ contract, fn, args }: Call): Omit<PlannedCall, 'source'> => ({ contract, fn, args: args.map((a) => a.toXdr('base64')) });
 
-export function fromPlan(plan: PlannedCall[]): TestCase[] {
+export const toPlan = (tests: TestCase[]): PlannedCall[] => tests.map(({ call, source }) => ({ ...saved(call), source }));
+
+/** The way back from text to a call. */
+export function loaded({ contract, fn, args }: Omit<PlannedCall, 'source'>): Call {
   try {
-    return plan.map(({ contract, fn, args, source }) => ({
-      id: '', call: { contract, fn, args: args.map((a) => xdr.ScVal.fromXdr(a, 'base64')) }, source,
-    }));
+    return { contract, fn, args: args.map((a) => xdr.ScVal.fromXdr(a, 'base64')) };
   } catch {
     throw new BlastError('BAD_INPUT', 'This test plan is damaged.', 'Take the plan from the first report again.');
   }
 }
+
+export const fromPlan = (plan: PlannedCall[]): TestCase[] => plan.map((item) => ({ id: '', call: loaded(item), source: item.source }));
 
 /** Fingerprint of a plan, the same one that a proposal carries. */
 export const hashPlan = (plan: PlannedCall[]): string => hashTests(fromPlan(plan));
@@ -67,6 +69,16 @@ export function decide(counts: Record<Verdict, number>, diff: InterfaceDiff, onl
   if (counts.holds + counts.changed === 0) return 'no-verdict';
   if (onlyReads || counts.changed > 0 || diff.removed.length > 0 || diff.changed.length > 0 || !diff.canUpgradeAgain) return 'review';
   return 'holds';
+}
+
+/** Counts everything again, after the verdict of some tests has changed. */
+export function conclude(report: Report, tests: TestResult[]): Report {
+  const counts = tally(tests.map((t) => t.verdict));
+  const apps = groupApps(tests, report.contract);
+  const useful = tests.filter((t) => t.verdict !== 'cant-tell');
+  const onlyReads = useful.length > 0 && useful.every((t) => t.source.kind === 'read');
+  const outcome = decide(counts, report.interface, onlyReads);
+  return { ...report, tests, counts, apps, outcome, summary: summarise(outcome, counts, apps, report.interface, onlyReads) };
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

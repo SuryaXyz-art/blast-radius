@@ -1,5 +1,6 @@
 import type { Report, TestResult, Verdict } from '@blast-radius/engine';
 import type { Town } from '@blast-radius/lock';
+import type { RealStep } from '@blast-radius/rehearsal';
 import { short } from './dom.js';
 
 export const VERDICT: Record<Verdict, { word: string; sign: string }> = {
@@ -9,6 +10,20 @@ export const VERDICT: Record<Verdict, { word: string; sign: string }> = {
   changed: { word: 'Different', sign: '≠' },
   'cant-tell': { word: "Can't tell", sign: '?' },
   'not-affected': { word: 'Not affected', sign: '–' },
+};
+
+export type Step = 'file' | 'looking' | RealStep;
+
+/** The story of a test on Stellar, while it happens and afterwards. */
+export const STEPS: Record<Step, { now: string; done: string }> = {
+  file: { now: 'Uploading your file to testnet', done: 'Your file is on testnet' },
+  looking: { now: 'Finding the calls that use this contract', done: 'Found the calls that use this contract, and tried them without sending anything' },
+  reading: { now: 'Reading the live data behind these calls', done: 'Read the live data behind these calls' },
+  people: { now: 'Making accounts that play the people', done: 'Made accounts that play the people, because nobody can sign for a stranger' },
+  code: { now: 'Uploading the code to testnet', done: 'Uploaded the code to testnet' },
+  copies: { now: 'Copying every contract twice, with its code and its data', done: 'Copied every contract twice, with its code and its data' },
+  upgrade: { now: 'Putting the new code into one copy of each pair', done: 'Put the new code into one copy of each pair' },
+  calls: { now: 'Sending the same calls to both copies', done: 'Sent the same calls to both copies' },
 };
 
 /** What people call the two versions of the example vault. */
@@ -98,13 +113,13 @@ export function headline({ outcome }: Pick<Report, 'outcome'>, { code, place, sa
   return 'No verdict.';
 }
 
-/** The summary, and what a break means for the real contract: nothing yet. */
-export function details({ outcome, summary, network, notes }: Pick<Report, 'outcome' | 'summary' | 'network' | 'notes'>, { place, sabotage }: Tested): string {
-  const aboutMainnet = (note: string) => note.startsWith('Simulated on public data');
+/** The summary, and what it is worth: real transactions, or only a first look. */
+export function details({ outcome, summary, real, notes }: Pick<Report, 'outcome' | 'summary' | 'real' | 'notes'>, { place, sabotage }: Tested): string {
   return [
     summary,
     outcome === 'breaks' && sabotage && `This code is broken on purpose, so the list shows what depends on ${place}.`,
-    outcome === 'breaks' && !sabotage && network !== 'mainnet' && `Nothing happened to ${place}. This was only a simulation.`,
-    ...notes.filter((note) => !aboutMainnet(note) || network === 'mainnet'),
+    real ? `This really happened on Stellar testnet, to copies. ${place[0]!.toUpperCase()}${place.slice(1)} itself was not touched.`
+      : 'This was only a first look. Nothing was sent.',
+    ...notes,
   ].filter(Boolean).join(' ');
 }

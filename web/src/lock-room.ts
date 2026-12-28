@@ -50,6 +50,11 @@ export class LockRoom implements DeskUser {
     this.draw();
   }
 
+  /** As soon as a real board is here, it comes first. */
+  boardChanged(): void {
+    if (!this.room && !this.busy) this.draw();
+  }
+
   /** A press on the real button is as good as a click on "Ask for a press". The board then waits for the press that counts. */
   boardPressed(): boolean {
     const { room } = this;
@@ -112,7 +117,8 @@ export class LockRoom implements DeskUser {
   private propose(room: Room, code: CodeName): void {
     void this.act('Making the list of tests and opening the proposal…', async () => {
       if (!room.plan) {
-        const report = await this.lab.run({ network: TESTNET, contract: room.town.vault, newCode: DEPLOYED.codes[code], town: room.town, name: CODE_NAME[code] });
+        // Looking is enough to find the calls. Each witness then sends them for real.
+        const report = await this.lab.run({ network: TESTNET, contract: room.town.vault, newCode: DEPLOYED.codes[code], town: room.town, name: CODE_NAME[code], quick: true });
         if (!report) throw new Error('The crash test could not run. Try again.');
         room.plan = report.plan;
       }
@@ -123,12 +129,13 @@ export class LockRoom implements DeskUser {
   }
 
   private witness(room: Room, which: 1 | 2): void {
-    void this.act(`Witness ${which} repeats every test…`, async () => {
+    void this.act(`Witness ${which} starts…`, async () => {
       const proposal = await this.mustBeOpen(room);
       const report = await this.lab.run({
         network: TESTNET, contract: room.town.vault, newCode: proposal.codeHash, town: room.town, name: CODE_NAME[room.code], ...(room.plan ? { plan: room.plan } : {}),
+        onStep: (text) => this.guide(`Witness ${which} tests it for real. ${text}`),
       });
-      if (!report) throw new Error('The crash test could not run. Try again.');
+      if (!report || (report.outcome === 'holds' && !report.real)) throw new Error('The real test did not work, so the witness signs nothing. Try again.');
       const receipt = await this.gate(room).witness(which === 1 ? room.people.witnessA : room.people.witnessB, proposal, report);
       this.done(`Witness ${which} passed the code`, receipt);
     });
@@ -189,11 +196,14 @@ export class LockRoom implements DeskUser {
   private drawStart(): HTMLElement {
     const steps = (Object.keys(STEPS) as TownStep[]).map((step) =>
       el('li', { 'data-done': this.built.includes(step) }, STEPS[step]));
+    const here = this.desk.link === 'ready';
+    const buttons = [
+      canUseBoard ? this.button('build-dabao', here ? 'Build it for my Dabao' : 'Build it with a real Dabao board', () => this.build(true), here ? 'go' : '') : null,
+      this.button('build', here ? 'Build it with a practice board' : 'Build my copy', () => this.build(false), here ? '' : 'go'),
+    ];
     return el('div', { class: 'start' },
       this.busy && this.built.length > 0 ? el('ol', { class: 'building' }, ...steps) : null,
-      el('div', { class: 'row' },
-        this.button('build', 'Build my copy', () => this.build(false), 'go'),
-        canUseBoard ? this.button('build-dabao', 'Build it with a real Dabao board', () => this.build(true)) : null),
+      el('div', { class: 'row' }, ...(here ? buttons : buttons.reverse())),
       canUseBoard ? null : el('p', { class: 'small' }, 'To approve with a real Dabao board, open this page in Chrome or Edge on a computer.'));
   }
 

@@ -11,6 +11,7 @@
   "workspaces": [
     "engine",
     "lock",
+    "rehearsal",
     "guard",
     "cli",
     "web"
@@ -25,6 +26,7 @@
     "live-check": "npm run --silent build && node scripts/live-check.mjs",
     "lock-check": "npm run --silent build && node scripts/lock-check.mjs",
     "guard-check": "npm run --silent build && node scripts/guard-check.mjs",
+    "deploy": "npm run --silent build && node scripts/deploy-testnet.mjs",
     "web": "npm run --silent build && npm run dev -w web",
     "build:web": "npm run --silent build && npm run build -w web"
   },

@@ -108,6 +108,35 @@ export interface InterfaceDiff {
   canUpgradeAgain: boolean;
 }
 
+/** What a call did in a real transaction. */
+export interface RealCall {
+  /** The transaction on testnet. Everybody can open it. */
+  tx: string;
+  ok: boolean;
+  /** Its answer as short text, with the addresses of the originals. */
+  answer: string | null;
+  error: TraceError | null;
+}
+
+/** The same call on two real copies. One has the old code, the other one has the new code. */
+export interface RealResult {
+  /** Id of the test. */
+  id: string;
+  old: RealCall;
+  new: RealCall;
+  verdict: Verdict;
+}
+
+/** A crash test that really happened, on copies of the contracts on testnet. */
+export interface RealRun {
+  startedAt: string;
+  /** Transactions that made the copies and changed the code, in order. */
+  setup: { step: 'people' | 'code' | 'copies' | 'upgrade'; tx: string }[];
+  /** Every copied contract. The first pair is the tested contract. */
+  copies: { original: string; old: string; new: string }[];
+  results: RealResult[];
+}
+
 export type Outcome = 'breaks' | 'review' | 'holds' | 'no-verdict';
 
 export interface Report {
@@ -130,8 +159,12 @@ export interface Report {
   scanned: { fromLedger: number; toLedger: number; transactions: number };
   testedAtLedger: { min: number; max: number };
   notes: string[];
-  /** Every call that was tested, ready for a second witness. */
+  /** What puts the new code in: the upgrade, and the steps that were given for after it. */
+  upgrade: Omit<PlannedCall, 'source'>[];
+  /** Every call that was tested, ready for a second witness. In the same order as `tests`. */
   plan: PlannedCall[];
   /** Fingerprint of the plan: which calls were made, not how they ended. */
   testsHash: string;
+  /** Present when the calls were also made for real, on copies. */
+  real?: RealRun;
 }

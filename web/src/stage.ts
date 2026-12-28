@@ -123,9 +123,14 @@ export class Stage {
       ? [VERDICT[verdict].sign, s('tspan', { class: 'word' }, ` ${VERDICT[verdict].word}`)] : []));
   }
 
-  /** The hit. The rings only spread when something really breaks. */
-  finish(broken: boolean): void {
+  /** The new code goes in. What it does to the vault comes later. */
+  hit(): void {
     this.sled.dataset['at'] = 'hit';
+  }
+
+  /** The result. The rings only spread when something really breaks. */
+  finish(broken: boolean): void {
+    this.hit();
     this.svg.dataset['phase'] = broken ? 'broken' : 'held';
     this.vault.dataset['state'] = broken ? 'breaks' : 'holds';
     const states = [...this.apps.values()].map((a) => `${a.label}: ${a.node.querySelector('.state')!.textContent || 'not tested'}`);

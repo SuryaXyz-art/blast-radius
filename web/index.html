@@ -24,7 +24,8 @@
     <section class="intro">
       <h1>Crash the upgrade.<br>Not the vault.</h1>
       <p>This vault holds money for three people, and three other apps depend on it. Somebody wants to change its code.
-        Pick a version and see what it breaks. The test runs live on Stellar testnet and changes nothing.</p>
+        Pick a version and see what it breaks. The test is real: it copies the vault and its apps on Stellar testnet,
+        puts the new code into a copy, and sends the same transactions to both.</p>
     </section>
 
     <form class="crates" id="crates"><fieldset data-waits aria-label="Choose the new code">
@@ -42,23 +43,26 @@
 
     <section class="stage" id="stage" aria-label="Crash test">
       <svg id="scene" viewBox="0 64 1200 386" role="img" aria-labelledby="scene-title"><title id="scene-title">A vault with the apps that depend on it</title></svg>
-      <p class="readout" id="readout" role="status" aria-live="polite">Ready. Nothing has been tested yet.</p>
+      <p class="readout"><span id="readout" role="status" aria-live="polite">Ready. Nothing has been tested yet.</span> <span id="clock" aria-hidden="true"></span></p>
     </section>
 
     <section class="result" id="result" hidden aria-label="Result">
       <h2 id="verdict"></h2>
       <p id="verdict-more"></p>
       <ul id="tests" class="tests"></ul>
+      <div class="story"><h3>On Stellar testnet</h3><ol id="steps" class="steps"></ol></div>
       <details id="facts"><summary>Fingerprints and coverage</summary><dl id="facts-list"></dl></details>
     </section>
 
     <details class="own" id="own">
-      <summary>Test a real contract instead</summary>
+      <summary>Test your own contract</summary>
       <form id="own-form">
-        <p>Works for most upgradeable contracts on Stellar. It only reads and simulates.</p>
-        <label>Network <select name="network"><option value="mainnet">Mainnet</option><option value="testnet">Testnet</option></select></label>
+        <p>Works for most upgradeable contracts that somebody used in the last seven days. Your contract is only read.
+          Its copies on testnet get the real transactions, also when it lives on mainnet.</p>
+        <label>Network <select name="network"><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select></label>
         <label>Contract <input name="contract" required spellcheck="false" autocomplete="off" placeholder="C…"></label>
-        <label>Fingerprint of the new code <input name="code" spellcheck="false" autocomplete="off" placeholder="Leave empty to use broken code"></label>
+        <label>New code, as a file <input type="file" name="file" accept=".wasm"></label>
+        <label>or its fingerprint <input name="code" spellcheck="false" autocomplete="off" placeholder="Empty: broken code"></label>
         <button type="submit" data-waits>Test this contract</button>
       </form>
     </details>
@@ -111,14 +115,15 @@
 
     <section class="how" id="how" aria-labelledby="how-title">
       <h2 id="how-title">Why you can trust a pass</h2>
-      <p>Each call runs four times on today's data. A test that can't notice broken code doesn't count.</p>
+      <p>First a look: which real calls use the contract, and would a test with them notice a problem? A call that can't
+        notice broken code doesn't count. Then the test itself, with real transactions on Stellar testnet.</p>
       <div class="table"><table>
-        <thead><tr><th>Run</th><th>Code</th><th>Question</th></tr></thead>
+        <thead><tr><th>Step</th><th>What happens</th><th>Why</th></tr></thead>
         <tbody>
-          <tr><th>Control</th><td>The live code</td><td>Does this call work today?</td></tr>
-          <tr><th>Candidate</th><td>The new code</td><td>Does it still work?</td></tr>
-          <tr><th>Sabotage</th><td>Broken code</td><td>Would this test notice a problem?</td></tr>
-          <tr><th>Recheck</th><td>The live code</td><td>Did the network change in the meantime?</td></tr>
+          <tr><th>Copy</th><td>Every contract that takes part gets two copies, with its real code and its live data</td><td>Nobody may break the original</td></tr>
+          <tr><th>Upgrade</th><td>One copy gets the new code, through the contract's own upgrade function</td><td>The upgrade itself can fail too</td></tr>
+          <tr><th>Send</th><td>The same calls go to both copies, as real transactions</td><td>The old code shows that the call works</td></tr>
+          <tr><th>Compare</th><td>The answers and errors are read from Stellar's ledger</td><td>Everybody can open them and check</td></tr>
         </tbody>
       </table></div>
       <h3>What it can't do</h3>
@@ -133,7 +138,7 @@
   </main>
 
   <p class="board-sign" id="board-sign" role="status" hidden></p>
-  <footer><p>Blast Radius, for Stellar Hacks: Full Orbit. Real mainnet contracts are only simulated here. A result is not a finding against a project.</p></footer>
+  <footer><p>Blast Radius, for Stellar Hacks: Full Orbit. Contracts on mainnet are only read here. A result is not a finding against a project.</p></footer>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

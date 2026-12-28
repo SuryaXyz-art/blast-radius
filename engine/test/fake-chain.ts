@@ -1,4 +1,4 @@
-import { Address, hash, StrKey, xdr, type rpc, type Transaction } from '@stellar/stellar-sdk';
+import { Address, hash, SorobanDataBuilder, StrKey, xdr, type rpc, type Transaction } from '@stellar/stellar-sdk';
 import { toHex, type ContractState, type Gateway, type RootCall } from '../src/gateway.js';
 import type { NetworkConfig } from '../src/networks.js';
 import type { Call } from '../src/types.js';
@@ -47,6 +47,8 @@ export type Script = (code: string, call: Call, run: number) => {
   /** Calls made inside. */
   inner?: { from: string; to: string; fn: string }[];
   saves?: boolean;
+  /** Records that the call reads and writes, and people who have to agree. */
+  touches?: { reads?: xdr.LedgerKey[]; writes?: xdr.LedgerKey[]; signers?: string[] };
 };
 
 const event = (source: string | null, topics: xdr.ScVal[], type = xdr.ContractEventType.diagnostic) =>
@@ -82,6 +84,8 @@ export class FakeChain implements Gateway {
   readonly through: string[] = [];
   history: RootCall[] = [];
   storage: ContractState['storage'] = [];
+  /** A crash test must never allow a failure. Only the question what a call touches may do that. */
+  forgiving = false;
   /** Code hashes the target refuses, with the error number. */
   refuses = new Map<string, number>();
   private readonly runs = new Map<string, number>();
@@ -102,6 +106,7 @@ export class FakeChain implements Gateway {
   ledgerRange = async () => ({ oldest: 1_000, latest: 9_000 });
   events = async () => this.history.map(({ txHash, ledger }) => ({ txHash, ledger }));
   rootCall = async (txHash: string) => this.history.find((c) => c.txHash === txHash) ?? null;
+  entries = async () => [];
   code = async (h: string) => this.codes.get(h) ?? null;
   contract = async (c: string): Promise<ContractState | null> =>
     c === TARGET ? { codeHash: hashOf(this.liveCode), storage: this.storage }
@@ -109,13 +114,14 @@ export class FakeChain implements Gateway {
     : null;
 
   async simulate(tx: Transaction): Promise<rpc.Api.SimulateTransactionResponse> {
-    const { calls, runner } = unpack(tx);
+    const { calls, runner } = unpack(tx, this.forgiving);
     this.through.push(runner);
     this.simulated.push(calls);
     let code = hashOf(this.liveCode);
     const events: xdr.DiagnosticEvent[] = [callEvent(null, RUNNER, 'exec')];
     const values: xdr.ScVal[] = [];
     let saves = false;
+    const touched = { reads: [] as xdr.LedgerKey[], writes: [] as xdr.LedgerKey[], signers: [] as string[] };
     const base = { id: '1', latestLedger: 9_000, events, _parsed: true };
     for (const call of calls) {
       events.push(callEvent(RUNNER, call.contract, call.fn));
@@ -137,24 +143,36 @@ export class FakeChain implements Gateway {
       const result = this.script(code, call, run);
       for (const i of result.inner ?? []) events.push(callEvent(i.from, i.to, i.fn));
       for (const e of result.swallowed ?? []) events.push(errorEvent(e.contract, e.code));
+      for (const what of ['reads', 'writes', 'signers'] as const) touched[what].push(...(result.touches?.[what] ?? []) as never[]);
       if (result.error) {
         events.push(errorEvent(result.error.contract, result.error.code));
-        return { ...base, error: `HostError: Error(Contract, #${result.error.code})` };
+        if (!this.forgiving) return { ...base, error: `HostError: Error(Contract, #${result.error.code})` };
       }
       saves ||= result.saves ?? false;
       values.push(result.value ?? xdr.ScVal.scvVoid());
     }
     return {
       ...base,
-      transactionData: undefined as never,
+      transactionData: new SorobanDataBuilder().setFootprint(touched.reads, touched.writes),
       minResourceFee: '1',
-      result: { auth: [], retval: xdr.ScVal.scvVec(values) },
+      result: { auth: touched.signers.map(agreement), retval: xdr.ScVal.scvVec(values) },
       stateChanges: saves ? [{ type: 2, key: { type: 'contractData' }, before: null, after: { data: { toXdr: () => 'x' } } } as never] : [],
     };
   }
 }
 
-function unpack(tx: Transaction): { calls: Call[]; runner: string } {
+/** What a dry run says when `who` has to agree to a call. */
+export const agreement = (who: string) => new xdr.SorobanAuthorizationEntry({
+  credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(new xdr.SorobanAddressCredentials({
+    address: new Address(who).toScAddress(), nonce: 1n, signatureExpirationLedger: 0, signature: xdr.ScVal.scvVoid(),
+  })),
+  rootInvocation: new xdr.SorobanAuthorizedInvocation({
+    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(new xdr.InvokeContractArgs({ contractAddress: new Address(TARGET).toScAddress(), functionName: 'f', args: [] })),
+    subInvocations: [],
+  }),
+});
+
+function unpack(tx: Transaction, forgiving: boolean): { calls: Call[]; runner: string } {
   const op = tx.operations[0] as unknown as { func: xdr.HostFunction };
   if (op.func.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a contract call');
   const list = op.func.invokeContract.args[1];
@@ -163,7 +181,7 @@ function unpack(tx: Transaction): { calls: Call[]; runner: string } {
     if (item.type !== 'scvVec') throw new Error('bad entry');
     const [to, fn, args, mayFail] = item.vec ?? [];
     if (fn?.type !== 'scvSymbol' || args?.type !== 'scvVec') throw new Error('bad entry');
-    if (mayFail?.type === 'scvBool' && mayFail.b) throw new Error('failures must never be allowed');
+    if (!forgiving && mayFail?.type === 'scvBool' && mayFail.b) throw new Error('failures must never be allowed');
     return { contract: Address.fromScVal(to!).toString(), fn: fn.sym.toString(), args: [...(args.vec ?? [])] };
   });
   return { calls, runner: Address.fromScAddress(op.func.invokeContract.contractAddress).toString() };

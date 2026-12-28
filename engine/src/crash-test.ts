@@ -4,7 +4,7 @@ import { BlastError } from './errors.js';
 import { RpcGateway, type Gateway } from './gateway.js';
 import { judge, tally } from './judge.js';
 import type { NetworkConfig, RunnerContract } from './networks.js';
-import { decide, fromPlan, groupApps, hashTests, showValue, summarise, toPlan } from './report.js';
+import { decide, fromPlan, groupApps, hashTests, saved, showValue, summarise, toPlan } from './report.js';
 import { bundle } from './runner.js';
 import { ContractSpec, diffInterface, findUpgrade } from './spec.js';
 import { groupRealCalls, knownUsers, suggestReads } from './tests-from.js';
@@ -160,7 +160,7 @@ export async function crashTest(options: CrashTestOptions): Promise<Report> {
     ...custom.map(test),
   ]);
 
-  return buildReport({ options, network, contract, state, newHash, runner, same, oldSpec, newSpec, upgradeFn: upgradeFn.name, found, cases, results, notes, now });
+  return buildReport({ options, network, contract, state, newHash, runner, same, oldSpec, newSpec, upgradeFn: upgradeFn.name, upgrade: bench.candidate, found, cases, results, notes, now });
 }
 
 /** Tests one call. If a server stops answering, the whole test starts again on the next one. */
@@ -210,7 +210,7 @@ async function fourRuns(item: TestCase, target: string, bench: Bench, lane: numb
 const shown = (run: RunResult) => (run.value ? showValue(xdr.ScVal.fromXdr(run.value, 'base64')) : null);
 
 /** Uses the first multi-call contract that is live. Its own tiny code doubles as the broken code. */
-async function pickRunner(gateway: Gateway, network: NetworkConfig) {
+export async function pickRunner(gateway: Gateway, network: NetworkConfig) {
   const states = await Promise.all(network.runners.map((r) => gateway.contract(r.id)));
   const live = network.runners.flatMap((runner, i) => (states[i] ? [{ runner, code: states[i].codeHash }] : []));
   if (live[0]) return { runner: live[0].runner, spare: live[1]?.runner ?? null, brokenCode: live[0].code };
@@ -245,7 +245,7 @@ async function workingUpgrade(input: {
   }
   throw new BlastError(
     'SWAP_REFUSED',
-    `The contract refused the new code in simulation: ${refusal?.error?.code ?? 'unknown error'}.`,
+    `The contract refused the new code: ${refusal?.error?.code ?? 'unknown error'}.`,
     'It may use a time delay or special permissions. Pass the right account with --operator, or the right function with --upgrade-fn.',
   );
 }
@@ -279,11 +279,12 @@ async function encodeAll(gateway: Gateway, calls: CustomCall[]): Promise<TestCas
 
 function buildReport(input: {
   options: CrashTestOptions; network: NetworkConfig; contract: string; state: { codeHash: string }; newHash: string;
-  runner: RunnerContract; same: RunResult; oldSpec: ContractSpec; newSpec: ContractSpec; upgradeFn: string;
+  runner: RunnerContract; same: RunResult; oldSpec: ContractSpec; newSpec: ContractSpec; upgradeFn: string; upgrade: Call[];
   found: Discovery; cases: TestCase[]; results: TestResult[]; notes: string[]; now: () => Date;
 }): Report {
-  const { network, contract, state, newHash, runner, same, oldSpec, newSpec, upgradeFn, found, cases, notes, now } = input;
-  const tests = [...input.results].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+  const { network, contract, state, newHash, runner, same, oldSpec, newSpec, upgradeFn, upgrade, found, notes, now } = input;
+  const inOrder = <T extends { id: string }>(list: T[]) => [...list].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+  const [tests, cases] = [inOrder(input.results), inOrder(input.cases)];
   const diff = diffInterface(oldSpec, newSpec, upgradeFn);
   const apps = groupApps(tests, contract);
   const counts = tally(tests.map((t) => t.verdict));
@@ -294,7 +295,7 @@ function buildReport(input: {
   const reached = new Set(useful.flatMap((t) => t.reached));
   const open = [...oldSpec.functions.keys()].filter((name) => !name.startsWith('__') && name !== upgradeFn);
   if (onlyReads) notes.push('No real transaction could be tested. Add your own calls to get a real answer.');
-  if (network.name === 'mainnet') notes.push('Simulated on public data. This is not a finding against the project.');
+  if (network.name === 'mainnet') notes.push('Tested on public data. This is not a finding against the project.');
 
   const ledgers = tests.map((t) => t.ledger).filter((l) => l > 0);
   return {
@@ -316,6 +317,7 @@ function buildReport(input: {
     scanned: { fromLedger: found.fromLedger, toLedger: found.toLedger, transactions: found.transactions },
     testedAtLedger: { min: Math.min(...ledgers, Infinity) === Infinity ? 0 : Math.min(...ledgers), max: Math.max(0, ...ledgers) },
     notes,
+    upgrade: upgrade.map(saved),
     plan: toPlan(cases),
     testsHash: hashTests(cases),
   };

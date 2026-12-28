@@ -6,7 +6,8 @@ export interface Stamp { title: string; text: string; action?: { label: string; 
 
 export const WHEN = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 export const link = (href: string, label: string) => el('a', { href, target: '_blank', rel: 'noopener' }, label);
-export const onStellar = (kind: 'tx' | 'contract', id: string, label: string) => link(`https://stellar.expert/explorer/testnet/${kind}/${id}`, label);
+export const onStellar = (kind: 'tx' | 'contract', id: string, label: string, network = 'testnet') =>
+  link(`https://stellar.expert/explorer/${network === 'mainnet' ? 'public' : network}/${kind}/${id}`, label);
 
 /** A part of the page that does one thing at a time, says what it is doing, and turns every refusal into a stamp. */
 export abstract class Room {

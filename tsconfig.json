@@ -1,1 +1,1 @@
-{ "files": [], "references": [{ "path": "engine" }, { "path": "lock" }, { "path": "guard" }, { "path": "cli" }] }
+{ "files": [], "references": [{ "path": "engine" }, { "path": "lock" }, { "path": "rehearsal" }, { "path": "guard" }, { "path": "cli" }] }

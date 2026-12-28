@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "noEmit": true, "composite": false, "types": ["node"], "rootDir": "../..", "allowImportingTsExtensions": false },
-  "include": [".", "../../cli/test", "../../lock/test", "../../guard/test"]
+  "include": [".", "../../cli/test", "../../lock/test", "../../rehearsal/test", "../../guard/test"]
 }

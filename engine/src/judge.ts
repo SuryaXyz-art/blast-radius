@@ -57,7 +57,7 @@ export function judge(evidence: Evidence, names?: ErrorNames): Judgement {
   }
   if (!candidate.ok) {
     if (candidate.limitHit) {
-      return { verdict: 'cant-tell', reason: 'The upgrade and this call do not fit in one simulation.', error: candidate.error };
+      return { verdict: 'cant-tell', reason: 'The upgrade and this call are too big for one transaction.', error: candidate.error };
     }
     return { verdict: 'breaks', reason: `Works today, fails with the new code: ${explain(candidate.error, names)}.`, error: candidate.error };
   }

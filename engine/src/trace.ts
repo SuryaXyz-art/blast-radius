@@ -1,4 +1,4 @@
-import { StrKey, type rpc, type xdr } from '@stellar/stellar-sdk';
+import { rpc, StrKey, type xdr } from '@stellar/stellar-sdk';
 import type { CallEdge, RunResult, TraceError } from './types.js';
 
 type Simulation = rpc.Api.SimulateTransactionResponse;
@@ -79,4 +79,42 @@ export function readRun(simulation: Simulation, runner: string): RunResult {
     writes: savesData(simulation),
     limitHit: false,
   };
+}
+
+type Landed = rpc.Api.GetSuccessfulTransactionResponse | rpc.Api.GetFailedTransactionResponse;
+
+/** The same facts about a transaction that is on the ledger. Nothing here is simulated. */
+export function readRealRun(tx: Landed): RunResult {
+  const { edges, errors } = readTrace(tx.diagnosticEventsXdr ?? [], '');
+  const ok = tx.status === rpc.Api.GetTransactionStatus.SUCCESS;
+  return {
+    ok, ledger: tx.ledger, edges, innerErrors: errors, writes: true,
+    value: ok && tx.returnValue ? tx.returnValue.toXdr('base64') : null,
+    error: ok ? null : errors[0] ?? { contract: null, code: 'the network gave no reason' },
+    limitHit: errors.some(({ code }) => code === 'Budget ExceededLimit'),
+  };
+}
+
+/** One transaction in which `runner` asked several questions. Each one has its own answer and its own errors. */
+export function readRealAnswers(tx: Landed, runner: string): RunResult[] {
+  const parts: xdr.DiagnosticEvent[][] = [];
+  for (const event of tx.diagnosticEventsXdr ?? []) {
+    const { type, contractId, body } = event.event;
+    const head = body.type === 'v0' ? body.v0.topics[0] : undefined;
+    const asks = type.name === 'diagnostic' && head?.type === 'scvSymbol' && head.sym.toString() === 'fn_call'
+      && contractId && StrKey.encodeContract(contractId.value) === runner;
+    if (asks) parts.push([]);
+    parts.at(-1)?.push(event);
+  }
+  const values = tx.status === rpc.Api.GetTransactionStatus.SUCCESS && tx.returnValue?.type === 'scvVec' ? tx.returnValue.vec ?? [] : [];
+  return parts.map((events, i) => {
+    const { edges, errors } = readTrace(events, runner);
+    const value = values[i];
+    const ok = value !== undefined && value.type !== 'scvError';
+    return {
+      ok, ledger: tx.ledger, edges, innerErrors: errors, writes: false, limitHit: false,
+      value: ok ? value.toXdr('base64') : null,
+      error: ok ? null : errors[0] ?? { contract: null, code: 'the network gave no reason' },
+    };
+  });
 }

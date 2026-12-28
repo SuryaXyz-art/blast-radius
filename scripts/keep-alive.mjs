@@ -15,7 +15,7 @@ const DAY = 17_280;
 const code = (hash) => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(hash, 'hex') }));
 const readme = await readFile(new URL('README.md', root), 'utf8');
 const linked = [...readme.matchAll(/testnet\/contract\/(C[A-Z2-7]{55})/g)].map((match) => match[1]);
-const instances = [...new Set([DEPLOYED.runner, DEPLOYED.practice, ...Object.values(town), ...linked])];
+const instances = [...new Set([DEPLOYED.runner, DEPLOYED.practice, DEPLOYED.workshop, ...Object.values(town), ...linked])];
 const keys = instances.map((id) => new Contract(id).getFootprint());
 const codes = new Set(Object.values(DEPLOYED.codes));
 for (const { val } of (await api.getLedgerEntries(...keys)).entries) codes.add(Buffer.from(val.contractData.val.instance.executable.wasmHash.value).toString('hex'));

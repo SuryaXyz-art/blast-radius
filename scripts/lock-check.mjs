@@ -58,7 +58,7 @@ const [bad, stranger, elsewhere, good] = await Promise.all([
   propose(free, 'vaultGood', 'lock-free'),
   propose(locked, 'vaultGood', 'lock-good'),
 ]);
-expect('code that breaks something is not proposed', bad.code === 1 && bad.last === 'Not proposed. Nothing was sent.', bad.text);
+expect('code that breaks something is not proposed', bad.code === 1 && bad.last === 'Not proposed. The lock did not get anything.', bad.text);
 expect('nobody else can propose', stranger.code === 3 && /may propose at this lock/.test(stranger.text), stranger.text);
 expect('a contract that does not obey the lock is not proposed', elsewhere.code === 3 && /does not obey the lock/.test(elsewhere.text), elsewhere.text);
 expect('good code is proposed', good.code === 0, good.text);

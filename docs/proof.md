@@ -36,6 +36,23 @@ Also on 27 December. In the practice shop of the page, three presses on the Daba
 | The approval book, which knows the key of this board | [`CARHS4…HAXP`](https://stellar.expert/explorer/testnet/contract/CARHS4FCBOVHVLLDMIQIJ6TOIU4SFGLRI5THMLVRM5DARTTWZNXUHAXP) |
 | Three presses, each for exactly one change | [first](https://stellar.expert/explorer/testnet/tx/5db53717a7179589aecefa80ff921e78bbf35bde1fde7cb25b10e2d3bd4ce5c8), [second](https://stellar.expert/explorer/testnet/tx/40b333c7d87bd38e31af94a5f37a36dd817e0f235238474088fbd482e8d5211e), [third](https://stellar.expert/explorer/testnet/tx/9170367672c6baf2374042e47e4f3a56cd35d271b59137702c70f4e4e3f4feee) |
 
+## The guard, on GitHub itself
+
+On 29 December 2026 the owner of this repository switched its guard on, with a press on the Dabao:
+
+| Step | Link |
+|---|---|
+| The approval book of this repository | [`CDG4WO…KV6W`](https://stellar.expert/explorer/testnet/contract/CDG4WOZ6SJWLQJZ5ASXVJRAHI3KJ4ODZWVV7GOMDFXZ5XZBRVDRKKV6W) |
+| The change that adds the guard | [commit](https://github.com/SuryaXyz-art/blast-radius/commit/3d634448c2d5e2a2a42e18c9a1dcdf95b9e89437) |
+| The press for exactly this change | [transaction](https://stellar.expert/explorer/testnet/tx/f43909006783dac289aaf9693c1fba4b072af1e2052dbe88acbf9a5080726c71) |
+
+You can check it yourself. This asks GitHub and Stellar, and needs no account:
+
+```bash
+npm run build
+npm run blast -- guard SuryaXyz-art/blast-radius --book CDG4WOZ6SJWLQJZ5ASXVJRAHI3KJ4ODZWVV7GOMDFXZ5XZBRVDRKKV6W
+```
+
 ## The lock, without a board
 
 `npm run live-check` runs the whole product on testnet with a software stand-in for it. It builds a town, crash-tests two versions with real transactions, tries nine ways to cheat, and then opens the lock properly. One such run:

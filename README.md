@@ -106,6 +106,8 @@ A thief with the owner's account can switch the check off, but can't fake a pres
 
 ![Two pull requests, each in front of its own gate. One is open, because the owner pressed the button. The other one is refused.](docs/guard.jpg)
 
+This repository uses it too: the guard is [owner-button.yml](.github/workflows/owner-button.yml).
+
 [The guide](docs/guide.md) shows how to use all three on your own contract and project.
 
 ## What is real, and what is a stand-in
@@ -125,6 +127,7 @@ A thief with the owner's account can switch the check off, but can't fake a pres
 | One copy of each pair upgraded | [transaction](https://stellar.expert/explorer/testnet/tx/a78e195233e9003c5797e3cc629b9b28f10b50a2fbe6f52bb98a62ecc0280326) |
 | A loan with the old code, and the same loan with the new code | [works](https://stellar.expert/explorer/testnet/tx/75158e9365453fee5da3ec4522e8a336e17a06e83a9e0a29604636d0ece30694), [fails](https://stellar.expert/explorer/testnet/tx/eb4bcd18674adb4c2186b2e7ddc5a2aad7623a359fe8a290d1a9d77332a5434a) |
 | An upgrade approved with a real Dabao | [press](https://stellar.expert/explorer/testnet/tx/4efd2708532eabbc5f3c260fc337a56e740457ed58527f90a63dccc96d188d70), [upgrade](https://stellar.expert/explorer/testnet/tx/71c268e6b0f86a223ddf24d763efa63959b8e62e6e0d63978888b62a08e66cef) |
+| The guard of **this repository**, switched on with the same Dabao | [press](https://stellar.expert/explorer/testnet/tx/f43909006783dac289aaf9693c1fba4b072af1e2052dbe88acbf9a5080726c71), [change](https://github.com/SuryaXyz-art/blast-radius/commit/3d634448c2d5e2a2a42e18c9a1dcdf95b9e89437) |
 | A code change approved with the same Dabao, in the practice shop | [press](https://stellar.expert/explorer/testnet/tx/5db53717a7179589aecefa80ff921e78bbf35bde1fde7cb25b10e2d3bd4ce5c8) |
 
 **With contracts from mainnet:** of 14 contracts that were upgraded in December 2026, 12 could be copied and tested. With the same code there were **0 false alarms in 115 calls**. With broken code, 114 of 115 raised the alarm, and the last call can't run on a copy at all. For 9 of the 12, only read questions still worked, so the tool asks a person to look. This is not a finding against those projects.
@@ -198,7 +201,7 @@ On other systems than Windows, use `stellar contract build` and `cargo test` in 
 - **Not audited, testnet only.** The code that sends transactions refuses to run on mainnet.
 - A pass covers only the calls that were tested. It does not replace an audit.
 - A copy lives at a new address and at the time of testnet, and new accounts sign for it. When even the old code fails on its copy, the report says so.
-- The guard was tested with a stand-in for GitHub. It has not guarded a project on GitHub itself yet.
+- The guard runs on this repository since 29 December 2026. Before that, it was only tested with a stand-in for GitHub.
 - The lock has no emergency exit. If the board is lost, the contract can't be upgraded any more.
 - The Dabao has no screen, and its key is not encrypted.
 

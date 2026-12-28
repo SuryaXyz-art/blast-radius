@@ -6,9 +6,9 @@ Built for Stellar Hacks: Full Orbit (December 2026).
 
 ![New code hits a vault. The Shop and the Lender fall over. The Club still says OK, but it is broken inside.](docs/crash.jpg)
 
-## Try it
+## How to run
 
-You need Node.js 22.12 or newer. No wallet, no account, no keys, no board.
+You need [Node.js](https://nodejs.org) 22.12 or newer. No wallet, no account, no board and no environment variables. In a copy of this repository:
 
 ```bash
 npm install
@@ -17,7 +17,25 @@ npm run web
 
 Open <http://localhost:5178> and press **Crash-test it**. In about five seconds you see what a one-line "tidy-up" does to three people and three apps on Stellar testnet. Then scroll down, build your own copy, and try to force the bad code through. Below that, two people want to change the code of a small shop. Approve one of them with the button, and then be the thief.
 
-No internet? `npm run demo` replays a recorded mainnet run in the terminal.
+No internet? `npm run demo` replays a recorded mainnet run in the terminal. The other checks run without a browser too:
+
+```bash
+npm run check        # types and tests, offline
+npm run live-check   # crash test and lock on testnet, about 90 seconds
+npm run lock-check   # a lock for a contract of your own on testnet, about 70 seconds
+npm run guard-check  # the GitHub guard on testnet, about a minute
+```
+
+Contracts: `cd contracts && cargo test`, or `scripts/build-contracts.ps1` to test and build. Everything was tested on Windows 11, and the JavaScript parts also on Ubuntu 24.04.
+
+### What is real, and what is a stand-in
+
+| Part | Real | Stand-in |
+|---|---|---|
+| Crash test | Contracts, calls and data on mainnet or testnet. Stellar simulates the upgrade, and nothing is sent | None. The example on the page is a small town of our own on testnet |
+| Approval lock | Contracts, signatures and upgrades on testnet | In the practice lock, one browser tab plays both witnesses |
+| GitHub guard | The guard program, the approval book and the signatures | In the small shop, the page plays GitHub |
+| Board | A Dabao, see [Proof](#proof) | Without one, a drawn button with a key in your browser |
 
 ## The problem
 
@@ -254,18 +272,10 @@ Good places to start reading: [engine/src/crash-test.ts](engine/src/crash-test.t
 | Club | [`CC24DR…LTQ6`](https://stellar.expert/explorer/testnet/contract/CC24DRNHZFIS57DDCXIAZ4FOKPC3JDJVJY5WEOOIR5C6DVKSODLRLTQ6) |
 | Lender | [`CAAL5D…TQ6R`](https://stellar.expert/explorer/testnet/contract/CAAL5DWOBEIMJEDKJBFA6273VZJXCP6DDQHULVCW3HAA4XOR5AGNTQ6R) |
 
-```bash
-npm run check        # types and tests, offline
-npm run live-check   # crash test and lock on testnet, about 90 seconds
-npm run lock-check   # a lock for a contract of your own on testnet, about 70 seconds
-npm run guard-check  # the GitHub guard on testnet, about a minute
-```
-
-Contracts: `cd contracts && cargo test`, or `scripts/build-contracts.ps1` to test and build.
-
 ## What is unfinished or simplified
 
 - **Not audited, testnet only.** The code that sends transactions refuses to run on mainnet.
+- The guard was tested with a stand-in for GitHub. It has not guarded a project on GitHub itself yet.
 - The lock has no emergency exit. If the board is lost, the contract can't be upgraded any more. A real version needs a slow recovery path.
 - In the practice lock, the keys of both witnesses are in one browser tab. A real lock never sees them: its witnesses use the command line or GitHub Actions.
 - The lock must be able to become the admin in one step. A contract whose new owner has to accept first does not fit yet.

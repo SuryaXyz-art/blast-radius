@@ -1,14 +1,14 @@
 // Testnet puts contracts away when nobody uses them for a week. This keeps ours, and every contract that the
-// README links to, for as long as the network allows.
+// README links to, for as long as the network allows. It also keeps the balances and the loan in the page's example.
 //   npm run build && node scripts/keep-alive.mjs
 import { readFile } from 'node:fs/promises';
-import { Contract, Keypair, Operation, rpc, SorobanDataBuilder, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
+import { Account, Contract, Keypair, Operation, rpc, SorobanDataBuilder, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
 import { TESTNET } from '../engine/dist/index.js';
 import { DEPLOYED, Sender } from '../lock/dist/index.js';
 
 const root = new URL('../', import.meta.url);
 const signer = Keypair.fromSecret((await readFile(new URL('.keys/deployer.txt', root), 'utf8')).trim());
-const { town } = JSON.parse(await readFile(new URL('web/src/demo-town.json', root), 'utf8'));
+const { town, plan } = JSON.parse(await readFile(new URL('web/src/demo-town.json', root), 'utf8'));
 const { api } = new Sender(TESTNET);
 const DAY = 17_280;
 
@@ -20,6 +20,21 @@ const keys = instances.map((id) => new Contract(id).getFootprint());
 const codes = new Set(Object.values(DEPLOYED.codes));
 for (const { val } of (await api.getLedgerEntries(...keys)).entries) codes.add(Buffer.from(val.contractData.val.instance.executable.wasmHash.value).toString('hex'));
 keys.push(...[...codes].map(code));
+
+// A dry run of the example's calls tells which records they read.
+const records = new Map();
+await Promise.all(plan.map(async ({ contract, fn, args }) => {
+  const call = new Contract(contract).call(fn, ...args.map((arg) => xdr.ScVal.fromXdr(arg, 'base64')));
+  const tx = new TransactionBuilder(new Account(signer.publicKey(), '0'), { fee: '100', networkPassphrase: TESTNET.passphrase }).addOperation(call).setTimeout(0).build();
+  const { transactionData, error } = await api.simulateTransaction(tx, undefined, 'record_allow_nonroot');
+  if (error) throw new Error(`${fn} on ${contract}: ${error}`);
+  for (const key of [...transactionData.getReadOnly(), ...transactionData.getReadWrite()]) {
+    // All records of the example have a key made of parts, such as ["Balance", person]. One-time numbers do not.
+    if (key.type === 'contractData' && key.contractData.key.type === 'scvVec') records.set(key.toXdr('base64'), key);
+  }
+}));
+if (records.size < plan.length / 2) throw new Error(`Only ${records.size} records of the example were found.`);
+keys.push(...records.values());
 
 const daysLeft = async () => {
   const { sequence } = await api.getLatestLedger();

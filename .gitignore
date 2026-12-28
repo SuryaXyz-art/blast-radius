@@ -4,10 +4,6 @@ dist/
 .env
 .env.*
 reports/
-
-# Private notes: plans and judge preparation
-planning/
-blast-radius/
 contracts/target/
 .keys/
 

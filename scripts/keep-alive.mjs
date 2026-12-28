@@ -1,5 +1,5 @@
 // Testnet puts contracts away when nobody uses them for a week. This keeps ours, and every contract that the
-// README links to, for as long as the network allows. It also keeps the balances and the loan in the page's example.
+// README and docs/proof.md link to, for as long as the network allows. It also keeps the balances and the loan in the page's example.
 //   npm run build && node scripts/keep-alive.mjs
 import { readFile } from 'node:fs/promises';
 import { Account, Contract, Keypair, Operation, rpc, SorobanDataBuilder, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
@@ -13,8 +13,8 @@ const { api } = new Sender(TESTNET);
 const DAY = 17_280;
 
 const code = (hash) => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(hash, 'hex') }));
-const readme = await readFile(new URL('README.md', root), 'utf8');
-const linked = [...readme.matchAll(/testnet\/contract\/(C[A-Z2-7]{55})/g)].map((match) => match[1]);
+const pages = (await Promise.all(['README.md', 'docs/proof.md'].map((page) => readFile(new URL(page, root), 'utf8')))).join('\n');
+const linked = [...pages.matchAll(/testnet\/contract\/(C[A-Z2-7]{55})/g)].map((match) => match[1]);
 const instances = [...new Set([DEPLOYED.runner, DEPLOYED.practice, DEPLOYED.workshop, ...Object.values(town), ...linked])];
 const keys = instances.map((id) => new Contract(id).getFootprint());
 const codes = new Set(Object.values(DEPLOYED.codes));

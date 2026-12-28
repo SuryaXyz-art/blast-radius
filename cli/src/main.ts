@@ -29,7 +29,7 @@ only read, so this is safe for contracts on mainnet too.
 Options
   --network <name>       where the contract lives: mainnet (default) or testnet
   --quick                only look: nothing is copied and nothing is sent (not for propose and witness)
-  --tests <file>         your own calls, as JSON (see README)
+  --tests <file>         your own calls, as JSON (see docs/guide.md)
   --plan <file>          repeat the exact calls of a saved report
   --operator <address>   the account that upgrades, if it is not found
   --upgrade-fn <name>    the upgrade function, if it is not found

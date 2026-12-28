@@ -1,26 +1,26 @@
 {
- "date": "2026-12-28T19:21:50.765Z",
+ "date": "2026-12-28T19:42:36.340Z",
  "rows": [
   {
    "contract": "CAC5JYQ2XEEVJ54EXC7KCG6MTARO5CSUQ2WNKSOM6FALCCU5UTEIWGR4",
    "run": "same",
    "outcome": "SWAP_REFUSED",
    "summary": "The contract refused the new code: Contract #14.",
-   "seconds": 1
+   "seconds": 2
   },
   {
    "contract": "CAC5JYQ2XEEVJ54EXC7KCG6MTARO5CSUQ2WNKSOM6FALCCU5UTEIWGR4",
    "run": "previous",
    "outcome": "SWAP_REFUSED",
    "summary": "The contract refused the new code: Contract #14.",
-   "seconds": 3
+   "seconds": 4
   },
   {
    "contract": "CAC5JYQ2XEEVJ54EXC7KCG6MTARO5CSUQ2WNKSOM6FALCCU5UTEIWGR4",
    "run": "broken",
    "outcome": "SWAP_REFUSED",
    "summary": "The contract refused the new code: Contract #14.",
-   "seconds": 5
+   "seconds": 7
   },
   {
    "contract": "CACJF7MJ4UME642TCKZEVC6XF7I4T3ZRHAUEFUGULMEK6IQ4G32ELERL",
@@ -36,9 +36,11 @@
    "sent": 16,
    "agree": 16,
    "alarms": 0,
-   "copies": "213e4688ed4cbc2e6348c2e673d86b2551419eb6a76dd5824c516404e30d4b33",
-   "upgrade": "d26a66be1dd19abc69bb2118c30412beaa3403228606a888b96bb737b36efcc5",
-   "seconds": 54
+   "deaf": 0,
+   "copies": "284cbf16a8b63e8d966555778f7fd84e9a098dd3f5aff92cccca5dbe7af4cbcd",
+   "upgrade": "ac32835c22ea20361832aebb8f46899b1b130e153c99b98a3781aa0bc22e5ee3",
+   "found": [],
+   "seconds": 50
   },
   {
    "contract": "CACJF7MJ4UME642TCKZEVC6XF7I4T3ZRHAUEFUGULMEK6IQ4G32ELERL",
@@ -54,9 +56,13 @@
    "sent": 16,
    "agree": 16,
    "alarms": 0,
-   "copies": "278488156fe2c0fc07160f7abffc6882a04d593417f8dcf09479c82aec51ad1b",
-   "upgrade": "bebcb10dcc98ce1d948c745235145adfa8ee0cf9f95d93d9b4715821b35d681b",
-   "seconds": 56
+   "deaf": 0,
+   "copies": "cefc03248cb1c3ba12082e9f1774b1f9605c630e9b5fe0493aef5679c7c2c9ac",
+   "upgrade": "f36cdc32c83b332ed31d311eadeb8f0c8e5fb5cf8ea2c1e6bebba1ad06afdc31",
+   "found": [
+    "version: changed. Still works, but answers 1 instead of 3."
+   ],
+   "seconds": 110
   },
   {
    "contract": "CACJF7MJ4UME642TCKZEVC6XF7I4T3ZRHAUEFUGULMEK6IQ4G32ELERL",
@@ -72,9 +78,10 @@
    "sent": 16,
    "agree": 16,
    "alarms": 16,
-   "copies": "6087ed627628e5798f3d8e4c35c7d13b7332c042e29e7d599c7185ec0f79a932",
-   "upgrade": "d6d0d0d24e5149e8357191adb1145ca8e748fd3409c8e8adf46d901fd927fcde",
-   "seconds": 50
+   "deaf": 0,
+   "copies": "5f7f17787fcf07b80112c45c486c44649094ed98b359a3633a9b783b15d4b806",
+   "upgrade": "e1617f26041f5c9d79d0f562b7e3a69e8be3392164a42b7d5c47736fc21d3f0f",
+   "seconds": 59
   },
   {
    "contract": "CACMUSAUMYFVDLWMGDQE7C5M3L4DVZLXY3U3FSVW3KQ4N747RI6I67YW",
@@ -90,9 +97,11 @@
    "sent": 11,
    "agree": 11,
    "alarms": 0,
-   "copies": "5e7d5251bd4e95b37ba123575764feff59ca291223c170e3a1d3140d7a6ce7f1",
-   "upgrade": "c373b4eace16d75354d26402696cf668a0e4e83b424752ca648e304056a316a5",
-   "seconds": 49
+   "deaf": 0,
+   "copies": "34358bba42f9214b7769157dbf71ca2851af4e0a251bd8e4b669ccfbc40be0ee",
+   "upgrade": "e860c913d54aa6e2c435962124c67a95b380c9b32e1627adc0c3cd2dcbb026ee",
+   "found": [],
+   "seconds": 40
   },
   {
    "contract": "CACMUSAUMYFVDLWMGDQE7C5M3L4DVZLXY3U3FSVW3KQ4N747RI6I67YW",
@@ -108,9 +117,11 @@
    "sent": 11,
    "agree": 11,
    "alarms": 0,
-   "copies": "92f897130bc7bfa010c0bf40c35d142b4060f13c1b551ea68ec3514af00d76d8",
-   "upgrade": "b20cffecadd1fa113a87b31e49b363b0b52c2c69553b441f2c4ba403b6c2a655",
-   "seconds": 41
+   "deaf": 0,
+   "copies": "f839ee421d02b3d3106a70b1a481d31b3ea53ca2fed0f6199722a0e2a8353841",
+   "upgrade": "559b35ca2ce6d01bb8f4a072d3106136ce5f2b6dd61c2a898e4d2047fed00815",
+   "found": [],
+   "seconds": 69
   },
   {
    "contract": "CACMUSAUMYFVDLWMGDQE7C5M3L4DVZLXY3U3FSVW3KQ4N747RI6I67YW",
@@ -126,9 +137,10 @@
    "sent": 11,
    "agree": 11,
    "alarms": 11,
-   "copies": "f6c09efb872a4562c81f4760e9598055a201b64788c74b91736eafda4f227fae",
-   "upgrade": "8261841a4ed1ee3ce46f68fdf6a81935181996a43d8bb480d9e072df477a5766",
-   "seconds": 35
+   "deaf": 0,
+   "copies": "cf010227f762dd84029c30477086ef3f6f5faa843c4abd85cba3d075ff432be2",
+   "upgrade": "fbf51a1cdb38634369f56ff54cd2dea62f45c8ba1456dc976942052249ac7f58",
+   "seconds": 85
   },
   {
    "contract": "CAPAPF6W3VELS6AZL73HDMRKJ5MUJG6XDPE6MQKVXPMPJW74LWECD3FV",
@@ -144,9 +156,11 @@
    "sent": 8,
    "agree": 8,
    "alarms": 0,
-   "copies": "bf11d74ce266576288276d577e92474ea67e6590d8e120e1c16447ebb2a7a5c3",
-   "upgrade": "e59836cb3990ccfb3848870b11863bf1de9c1c24c64f63cd4c9409c5d3325593",
-   "seconds": 43
+   "deaf": 0,
+   "copies": "d08035a213ab6cb83587288b2daedeb6b9eb986c9f04176213634313461f5c2a",
+   "upgrade": "0230bebc2a84ce1774f916dd1a69ca1ee7c006581cfcd7f17796e5c7de4c787a",
+   "found": [],
+   "seconds": 48
   },
   {
    "contract": "CAPAPF6W3VELS6AZL73HDMRKJ5MUJG6XDPE6MQKVXPMPJW74LWECD3FV",
@@ -162,9 +176,15 @@
    "sent": 8,
    "agree": 8,
    "alarms": 1,
-   "copies": "72e5cda61e96793030a44987c31ce5beeea5b74716facc2f9b785f40831f6865",
-   "upgrade": "9e89a48fe8bcd2d4d5c4d9d2480bc14715a5b9bc8d16ed08d04d84de5c2321af",
-   "seconds": 66
+   "deaf": 0,
+   "copies": "4491d8eacce925b5e787f6ff939c04adac2f180cacd8811bcc8a05d1e1c2118e",
+   "upgrade": "a9d5a82604c85fd52dde8739fe854e7a2bf489dd2e06ec82b4d9cf3fbd8065f4",
+   "found": [
+    "version: changed. Still works, but answers 3 instead of 4.",
+    "get_oracle_config: changed. Still works, but gives a different answer.",
+    "get_fallback_oracle_error_abi: breaks. Works today, fails with the new code: the function it needs is gone (WasmVm MissingValue) in CAPA…D3FV."
+   ],
+   "seconds": 125
   },
   {
    "contract": "CAPAPF6W3VELS6AZL73HDMRKJ5MUJG6XDPE6MQKVXPMPJW74LWECD3FV",
@@ -180,9 +200,10 @@
    "sent": 8,
    "agree": 8,
    "alarms": 8,
-   "copies": "8f6e42fc08b1429cad5830cceba9666333a5b743a0d86f79178dfcc21c09a149",
-   "upgrade": "175b6248209cd21ffef8423bab2f501eb52b2d6dcf08a0dd57dacc797d71f58d",
-   "seconds": 35
+   "deaf": 0,
+   "copies": "53faecaeb855a29cdc18cea549b7844d1b9b08634034adb367b9e0cb4d084850",
+   "upgrade": "c23dc9351a242c89bb56c5535c8b0a6633b5cccdb0220d13edcc0c0e6af125a1",
+   "seconds": 50
   },
   {
    "contract": "CASEIP7OIHPQ4RRQ6RMW2U7NVWFDUWWIYMIZJ7Q5XFQJDHZ4YGXMTEDH",
@@ -198,9 +219,11 @@
    "sent": 4,
    "agree": 4,
    "alarms": 0,
-   "copies": "7d87dfa8c5c82b6e037bc5b8c676b0fc1ab71bc5546533b18dca3ddeb6b65e83",
-   "upgrade": "418aaca61ba0f96b05da0537da64ad9f400a506b0d3471b7b0dd87335cb9cddf",
-   "seconds": 45
+   "deaf": 0,
+   "copies": "b193ad8899811840116eafd6d62fafd51cb4b8130c4d7085e0cc4ab3835e0f01",
+   "upgrade": "53ce33874b347f90bd0f4b0afa0bae689a277467c2dfa377a95b2fde0200b1d2",
+   "found": [],
+   "seconds": 54
   },
   {
    "contract": "CASEIP7OIHPQ4RRQ6RMW2U7NVWFDUWWIYMIZJ7Q5XFQJDHZ4YGXMTEDH",
@@ -216,9 +239,11 @@
    "sent": 4,
    "agree": 4,
    "alarms": 0,
-   "copies": "8d9f205be5c9c5262ae99ce8a9debdbdacb48e6d96a149dcb1e2adfa56fddbdc",
-   "upgrade": "48a601221c1ecec07d27d6c6dfc0c3aa99e51929291c12eed996fe4e4b1aeef0",
-   "seconds": 55
+   "deaf": 0,
+   "copies": "04a1acc5f60ea89e88eeca11be3b0f77f2db12f41b7f4adcd2ca6615432a0a3f",
+   "upgrade": "451d9ebd99cfc31d953304e74306715a5795b1e2d9d8059d50b94d9bf6d4646f",
+   "found": [],
+   "seconds": 45
   },
   {
    "contract": "CASEIP7OIHPQ4RRQ6RMW2U7NVWFDUWWIYMIZJ7Q5XFQJDHZ4YGXMTEDH",
@@ -234,9 +259,10 @@
    "sent": 4,
    "agree": 4,
    "alarms": 4,
-   "copies": "2c11ef378acb1243d029991409b3a961b8d497b51f16dabca75a3347437dcf19",
-   "upgrade": "fcc0975c6026e243269f24279b0b35da69634c9e984972dcc263b6898f6f6470",
-   "seconds": 35
+   "deaf": 0,
+   "copies": "4e15c224bf6196cb0a11276221a88ad6df316789c634720a2400452f44fffd55",
+   "upgrade": "77aef29b3e5640d784f3547e0917bbe172cca37d0d94355f24ddeb1a2c9d6bb6",
+   "seconds": 30
   },
   {
    "contract": "CAUQXHJAHF2PENVUHOKATGCC7UYUPJIYX62VTUUKAM7VRPBAJ5HQKTDJ",
@@ -250,11 +276,13 @@
    "cant-tell": 6,
    "not-affected": 0,
    "sent": 12,
-   "agree": 12,
+   "agree": 11,
    "alarms": 0,
-   "copies": "55d80874bb60e693e7ea69f04ad9c862118a970872845bbea77895a27adcc07a",
-   "upgrade": "e4a0cbc87650580b36d8efb87c1b3b61013104e2edcc342c169302f99432457a",
-   "seconds": 64
+   "deaf": 1,
+   "copies": "d742db0207a1a0135aa9115205268853e18415b0e431f85203f6bbb0779f4f49",
+   "upgrade": "7b35c5e1a407c9a56290482eaca8fd22c6deafe73173e625ce276713fb491554",
+   "found": [],
+   "seconds": 84
   },
   {
    "contract": "CAUQXHJAHF2PENVUHOKATGCC7UYUPJIYX62VTUUKAM7VRPBAJ5HQKTDJ",
@@ -268,11 +296,15 @@
    "cant-tell": 6,
    "not-affected": 0,
    "sent": 12,
-   "agree": 12,
+   "agree": 11,
    "alarms": 0,
-   "copies": "63530d8d28e573bc025722b49828f86b40e7c757d0c51e70d8ad597964e00b2a",
-   "upgrade": "a401c385f3e31469b97b6aaa905379fcd6a75f4e2a8532aa807fa4c5f6151560",
-   "seconds": 70
+   "deaf": 1,
+   "copies": "006b2aaffb4d19600cafa2984575080afd07a48d64da31e2fc37159cdbc00c53",
+   "upgrade": "c9475d7483f72840b0fdbf3bddb92f06f6c8343aaf355d957d6f7a416cf857ac",
+   "found": [
+    "version: changed. Still works, but answers 1 instead of 3."
+   ],
+   "seconds": 59
   },
   {
    "contract": "CAUQXHJAHF2PENVUHOKATGCC7UYUPJIYX62VTUUKAM7VRPBAJ5HQKTDJ",
@@ -286,11 +318,12 @@
    "cant-tell": 6,
    "not-affected": 0,
    "sent": 12,
-   "agree": 10,
-   "alarms": 12,
-   "copies": "27e729f93abbc38d73ec62ce40c1bffc3abacfe10b00ac729d2b2f96e70a07ea",
-   "upgrade": "2b5df0b8e3b6b394fdf22abf406f6684cecb7939656ae38a32e6d644eaab597c",
-   "seconds": 89
+   "agree": 11,
+   "alarms": 11,
+   "deaf": 1,
+   "copies": "bb8e7f8f93f9feb36b133e4f9e854370746b061f01254a82bcbc77b030b7e0d7",
+   "upgrade": "66bc7821d372eb1a849e403218dc74a3ef2a6260d91d2e11a00d5a6d631dfd4f",
+   "seconds": 66
   },
   {
    "contract": "CBBLCDTAN6YWGEUSIYOQFY5SZM4SNV24CR2GEFESXB522DFT5VP4P6RY",
@@ -304,7 +337,7 @@
    "cant-tell": 0,
    "not-affected": 0,
    "sent": 0,
-   "seconds": 4
+   "seconds": 11
   },
   {
    "contract": "CBBLCDTAN6YWGEUSIYOQFY5SZM4SNV24CR2GEFESXB522DFT5VP4P6RY",
@@ -318,7 +351,7 @@
    "cant-tell": 0,
    "not-affected": 0,
    "sent": 0,
-   "seconds": 2
+   "seconds": 12
   },
   {
    "contract": "CBBLCDTAN6YWGEUSIYOQFY5SZM4SNV24CR2GEFESXB522DFT5VP4P6RY",
@@ -332,7 +365,7 @@
    "cant-tell": 0,
    "not-affected": 0,
    "sent": 0,
-   "seconds": 2
+   "seconds": 9
   },
   {
    "contract": "CBTA6ERRJ6EA7PVESEACIANPNEJR7MG3H6AGX3B7D56NGSF5GUIC5YFO",
@@ -348,9 +381,11 @@
    "sent": 15,
    "agree": 15,
    "alarms": 0,
-   "copies": "e418e17f6fda063f3d4f418e78adc2be5c27f3b5ab79a45839ea962edde7e87c",
-   "upgrade": "1042b19164f86a09d3ed386e60c0c096b6fbb4ec92cf01c892f1a06fbffe3f19",
-   "seconds": 45
+   "deaf": 0,
+   "copies": "23ba3085829bededea50c383c415a9be3074d36f2411b5ed1b970b678edc3848",
+   "upgrade": "7ab073cc317b3d8f22d36b877da27a0fe17a1d7d63f6960769b34421556f4d27",
+   "found": [],
+   "seconds": 43
   },
   {
    "contract": "CBTA6ERRJ6EA7PVESEACIANPNEJR7MG3H6AGX3B7D56NGSF5GUIC5YFO",
@@ -366,8 +401,12 @@
    "sent": 15,
    "agree": 15,
    "alarms": 0,
-   "copies": "c7f08f8c4ef2aca832774cbffa69ca44126150436c2b55647de7e6bd28638224",
-   "upgrade": "18665fce6175b46d4e3384e53ba16a70500db7ac7982b67e149c065b202a873f",
+   "deaf": 0,
+   "copies": "915a7123ff57c7e645fd08e2897a7883c93c968ce64fe727f9271332d806cf53",
+   "upgrade": "dd314fd6bcc7e45e2141662c2301f5d4a81dc3e43c6534fbac77f55aca6e4740",
+   "found": [
+    "version: changed. Still works, but answers 1 instead of 3."
+   ],
    "seconds": 34
   },
   {
@@ -384,9 +423,10 @@
    "sent": 15,
    "agree": 15,
    "alarms": 15,
-   "copies": "6ac8049df6157871c647b17d4136c14548a4ff1c768109be0db0ddd6de430ae5",
-   "upgrade": "87dbf2f8987b0e345200741713f977aec59e385f547d6f2be8052bfd7f6e49f4",
-   "seconds": 46
+   "deaf": 0,
+   "copies": "af0e3d131fe7ebece344a37413335821be4c6c1bdd8d49eafba426de4f49ef9e",
+   "upgrade": "87f6c9de4c0e56f19fc3113c85e1ef38b91ce9b508cc3e55251b444ce343f013",
+   "seconds": 35
   },
   {
    "contract": "CCHHGIOBKTFUS4XFJ3VGPOHT3ZWT3NYMFBPA6RFXFHM62Y6R4SG7CK2U",
@@ -402,9 +442,11 @@
    "sent": 16,
    "agree": 16,
    "alarms": 0,
-   "copies": "a7cffba47a2dd1cd553c142a6e99afcb15732544f11cd949e03d7917f9e6e15e",
-   "upgrade": "0ae9a6070c5e4f5516dfcdf70afe1c0f93abbe0151a20502990c43d43e05f160",
-   "seconds": 64
+   "deaf": 0,
+   "copies": "e76a844f5c759b757d3ef96a505613dc06cd2b4b14687050ffee39f1f04b21c0",
+   "upgrade": "c50f3663cb4fe255410a23a80dba7f0f70266e981b6c33d347d8948c79463f61",
+   "found": [],
+   "seconds": 54
   },
   {
    "contract": "CCHHGIOBKTFUS4XFJ3VGPOHT3ZWT3NYMFBPA6RFXFHM62Y6R4SG7CK2U",
@@ -420,9 +462,14 @@
    "sent": 16,
    "agree": 16,
    "alarms": 2,
-   "copies": "5ef4215d07cd3aacf6b851b621e0f6d11b06134410c20ef04e9b17f34242c7d1",
-   "upgrade": "54f5264dc331887ad852204a6b3f275ceaf1a3d8ab4d384bcc9480271bd5c9d1",
-   "seconds": 160
+   "deaf": 0,
+   "copies": "f87afeb170e6d3132cc27d657e47154963fccd335ee37511eadc9cbe485a5be7",
+   "upgrade": "5298bd72c08fad9c63715115a09f7b0663d3d0a0933d8347415813a4715230c9",
+   "found": [
+    "set_records_batch: breaks. Works today, fails with the new code: the function it needs is gone (WasmVm MissingValue) in CCHH…CK2U.",
+    "set_records_batch: breaks. Works today, fails with the new code: the function it needs is gone (WasmVm MissingValue) in CCHH…CK2U."
+   ],
+   "seconds": 46
   },
   {
    "contract": "CCHHGIOBKTFUS4XFJ3VGPOHT3ZWT3NYMFBPA6RFXFHM62Y6R4SG7CK2U",
@@ -438,9 +485,10 @@
    "sent": 16,
    "agree": 16,
    "alarms": 16,
-   "copies": "27ed9ae168e3be415b745dc0bdd8286ffd72b1a60a51f46592598915a05c03a9",
-   "upgrade": "75042247242061846ba60ae3cfb48b1aec2d6228ecae1e92186cecbd0e193980",
-   "seconds": 115
+   "deaf": 0,
+   "copies": "37718837a667341f2e19d2d6c5b366f7a62a736418d27b7d72c65e8c4e104ecc",
+   "upgrade": "78b40252d5cd5eff54ad9981dc6f139c3195507ca8451a96a831684be0adbea0",
+   "seconds": 60
   },
   {
    "contract": "CCHRZE2K5TCERZLDO5IXDUWUKLRPVE72DI3TDF2RP6EQKEW6BNOMQRMU",
@@ -456,9 +504,11 @@
    "sent": 8,
    "agree": 8,
    "alarms": 0,
-   "copies": "24b8ccb76157095c3c2340066567c347bfbb5dca09e86c1d057fb386710562dd",
-   "upgrade": "0ff682ea0300ff49db7af56c6aaf6ee1826fee6a218064dab524f6e61edd7c88",
-   "seconds": 65
+   "deaf": 0,
+   "copies": "740e9e90e70f7f130b100b5c3fe5b052abc30031f5d4ee07f0c51124da42d636",
+   "upgrade": "b83c083bd1ff3401506a7fc085d0814266adaff77d45a4f26997cca12087f681",
+   "found": [],
+   "seconds": 40
   },
   {
    "contract": "CCHRZE2K5TCERZLDO5IXDUWUKLRPVE72DI3TDF2RP6EQKEW6BNOMQRMU",
@@ -474,9 +524,15 @@
    "sent": 8,
    "agree": 8,
    "alarms": 1,
-   "copies": "aaa64f786693baaa91638dd5550c605dfa415b8df8e498bd43c581e6070ab8a9",
-   "upgrade": "9f5037da93fd8eee7cce7c472523fbe77f00075699fa51bca314ba93c854da92",
-   "seconds": 104
+   "deaf": 0,
+   "copies": "5ee27393201279905b054d43fc70d2eda77982096d9e2e07419a5759a16d2e5b",
+   "upgrade": "4fa770c9a3a6347cb2b95ff1ca71c1d5174801e9d56e4914046751074bb16a86",
+   "found": [
+    "version: changed. Still works, but answers 3 instead of 4.",
+    "get_oracle_config: changed. Still works, but gives a different answer.",
+    "get_fallback_oracle_error_abi: breaks. Works today, fails with the new code: the function it needs is gone (WasmVm MissingValue) in CCHR…QRMU."
+   ],
+   "seconds": 49
   },
   {
    "contract": "CCHRZE2K5TCERZLDO5IXDUWUKLRPVE72DI3TDF2RP6EQKEW6BNOMQRMU",
@@ -492,9 +548,10 @@
    "sent": 8,
    "agree": 8,
    "alarms": 8,
-   "copies": "d601e863214635588f18326aca8033d9ed43081e00ccab2c0b91d7d31bc065d3",
-   "upgrade": "e8476915e9987746c8915bae664829fdbf4eab383075ade5840f51122ea34007",
-   "seconds": 75
+   "deaf": 0,
+   "copies": "324d30eeef09531f5b2c430cb38608ff1804ac30e7652e9402502d571daecbce",
+   "upgrade": "0eedf2e25cd88acd0f8908bf561dba3b50c2a2a7607e5e58a45b0a7a9e12396c",
+   "seconds": 96
   },
   {
    "contract": "CCI6QVWUAHPMZRKXDZL35MGYYGFWJXTSPK3IZS3FMBYIUVU6SJUW4VMU",
@@ -510,9 +567,11 @@
    "sent": 15,
    "agree": 15,
    "alarms": 0,
-   "copies": "619075b2866183f4acdeb6ae88bf31500b82c7f56d16b7f6e55c75cd345a158b",
-   "upgrade": "f96ebbd45544c6ea2ee53328b63d5166375b40c13286fce46a530f2547b862f6",
-   "seconds": 124
+   "deaf": 0,
+   "copies": "1183d6b1b7f2882a7fe66815ae4a76bdb310a8ad1db5be89d4dbd78137d4603a",
+   "upgrade": "b7a64c4320c5cb9fe6ca99968d6922096b5b858e898cd7b27b29ecf709ac46ec",
+   "found": [],
+   "seconds": 54
   },
   {
    "contract": "CCI6QVWUAHPMZRKXDZL35MGYYGFWJXTSPK3IZS3FMBYIUVU6SJUW4VMU",
@@ -528,9 +587,11 @@
    "sent": 15,
    "agree": 15,
    "alarms": 0,
-   "copies": "a9dd5c9e996dfde4ab1e4bab88eb38137c442d4773ad2457bb230b3a69c1aaf7",
-   "upgrade": "08ac1230f070e41ae5da5cb94cb7810e7b922f42c770962de74b4ce0c5f4636e",
-   "seconds": 66
+   "deaf": 0,
+   "copies": "b86456ddff55fe6df1422e8d141b37d14421f059b1be8764b38bffd63bf497ea",
+   "upgrade": "96431977f5e957df99dffcad737f734a20145f2cc6a311141c0857c15c73340a",
+   "found": [],
+   "seconds": 89
   },
   {
    "contract": "CCI6QVWUAHPMZRKXDZL35MGYYGFWJXTSPK3IZS3FMBYIUVU6SJUW4VMU",
@@ -546,9 +607,10 @@
    "sent": 15,
    "agree": 15,
    "alarms": 15,
-   "copies": "783946b659a40d581c5ea96065861cde30e6fdf2cd1959a5729ff857edbd0dbc",
-   "upgrade": "b4eeabc2e873448a0bdb2d640007cbbdf3e31d7544b1c41f25894447d4030b36",
-   "seconds": 80
+   "deaf": 0,
+   "copies": "1d6014309dfe90f2b003fba0523d96ed29f7893f0958c7c50b68798f9ea0e8e1",
+   "upgrade": "b618aab7d28c4c95961122c6dead0bb7eb7d261e169b3dc57eda8efff9213566",
+   "seconds": 90
   },
   {
    "contract": "CCNSOVFQQ5FVR65IDRCWGRPPJI7LR6MKLIVLLGCBJ3L5P55GSG5RMU4B",
@@ -564,8 +626,10 @@
    "sent": 4,
    "agree": 4,
    "alarms": 0,
-   "copies": "9ac06cba1d35254c6031935448f652c306e2cad4aceebe4bf1345013a2cee916",
-   "upgrade": "003a6c621e701f02e3661bac163af2d48f11a17df8516c47fbbe700c51ca3069",
+   "deaf": 0,
+   "copies": "e13907cdca4d9b9e971f09fb41483ffba6b0bbbbc6783a8c3f1fb3c697b7929d",
+   "upgrade": "b91c958436b85e2fe6aa11144ea08e066d59daa487d772a76d4eae5a353afd1e",
+   "found": [],
    "seconds": 79
   },
   {
@@ -582,9 +646,11 @@
    "sent": 4,
    "agree": 4,
    "alarms": 0,
-   "copies": "c9be5d8ec2ac8ec00d17e6dd205fe824024a78f17b8ba6c9823ee0844ff04a70",
-   "upgrade": "5fdf7556d8276bee997e7207b85bd3123b582d4ef36988f555524e6f2c92a403",
-   "seconds": 60
+   "deaf": 0,
+   "copies": "6c9f84c4842b91e5a1f08da689f36e07239584b39417b33ccbbc5bc3dd449571",
+   "upgrade": "3394576cd26dfd27a3336f0894237ae06f353906d219d35028ad4b987bf251ee",
+   "found": [],
+   "seconds": 50
   },
   {
    "contract": "CCNSOVFQQ5FVR65IDRCWGRPPJI7LR6MKLIVLLGCBJ3L5P55GSG5RMU4B",
@@ -600,9 +666,10 @@
    "sent": 4,
    "agree": 4,
    "alarms": 4,
-   "copies": "85a0303d53e159af3775ad8c8d15b3b873b662ddbec656c3f95a2e9db843bbce",
-   "upgrade": "5bbf62543f24c1c0b43003fa3d453b8c8242f3561124b976a76d68a3f86af49e",
-   "seconds": 40
+   "deaf": 0,
+   "copies": "146a0eb96ec4ff18a353019b9e58f12df5eb1cf6d3eb32a7d9a5b0d527760ecb",
+   "upgrade": "62f69a0e68c80fa3f8ea10004499f54d7bb96c7eeb792a164177e004d76bd188",
+   "seconds": 51
   },
   {
    "contract": "CCQ4J5VLQHM2ORP4K7GBVAJJPK5SGG23DH4RD7QEHAZDHTN7JNESNXKZ",
@@ -618,9 +685,11 @@
    "sent": 2,
    "agree": 2,
    "alarms": 0,
-   "copies": "debffb8b18915bad06c19517aa525f463b6f746d0a2e6c29de110bd336475e5f",
-   "upgrade": "709fa5b3763b1d7ade3d21a127ea0d520408ff9bb2794fd5c07bfddd682220cf",
-   "seconds": 49
+   "deaf": 0,
+   "copies": "74e318ce11e55f615dc74213905bfe4c20f1559e3806f9804ee1a907bf3a01ef",
+   "upgrade": "5e7fe404e498096c96f85e398b8f1608e1b75fac7c942bc5ec5376a03e4e379a",
+   "found": [],
+   "seconds": 50
   },
   {
    "contract": "CCQ4J5VLQHM2ORP4K7GBVAJJPK5SGG23DH4RD7QEHAZDHTN7JNESNXKZ",
@@ -636,9 +705,11 @@
    "sent": 2,
    "agree": 2,
    "alarms": 0,
-   "copies": "9e1d973537ebbbb7216cf3b4f962ee349506f19b37ae2636cb81d9d34dc5d7f0",
-   "upgrade": "368920a802a35b1cfc1b48c2908d955170589d0ebfe2ac90efcc47c693e1086a",
-   "seconds": 50
+   "deaf": 0,
+   "copies": "576e24358a9a3f06a31bdacbaf21c3f0ba6876005f3fd5e98a522b627227de73",
+   "upgrade": "0c60beef0670853691cac47ebd4cab29b117443dfd33e6785f3ffe969d19ae73",
+   "found": [],
+   "seconds": 54
   },
   {
    "contract": "CCQ4J5VLQHM2ORP4K7GBVAJJPK5SGG23DH4RD7QEHAZDHTN7JNESNXKZ",
@@ -654,9 +725,10 @@
    "sent": 2,
    "agree": 2,
    "alarms": 2,
-   "copies": "6dd1a7e0b0c5feb80c805bda755f34a981bfd02779b1d1c139302eeb4a313f12",
-   "upgrade": "32de3cc7155b286317d630ff2ebd5903ad3c93b90fc6da050dc565e5648f8dee",
-   "seconds": 35
+   "deaf": 0,
+   "copies": "cd5e6b8abf324574f6a187dec07e9762651fb9c857c12905948160c99de5a3a3",
+   "upgrade": "7041cb37a67ba8e47db6e23ac8fdfe5d286df7f834450d8b686e1cf2fea896d3",
+   "seconds": 76
   },
   {
    "contract": "CCT3UW3VMDGU5ZEDSLDHQZIX235VVGBPXRD5HDXOCVI7EJC3CBYCXKIX",
@@ -672,9 +744,11 @@
    "sent": 4,
    "agree": 4,
    "alarms": 0,
-   "copies": "d22290cd129cd69f8e73ed0e287eb949f9117d4828b6e2c2c4c9ebd1de396fbc",
-   "upgrade": "5b0bb0e2c8390bb1d57f79fc18848ccafb284fd1f331f9c35d1717508ae02f19",
-   "seconds": 50
+   "deaf": 0,
+   "copies": "6e98336842a7ae0aeea38f13ab471c60967597eacc323b8855c83d893f612dd0",
+   "upgrade": "339528ee72bda8dd7cd00adb5e93590d8ed11e541f69a20f9f78208213921299",
+   "found": [],
+   "seconds": 49
   },
   {
    "contract": "CCT3UW3VMDGU5ZEDSLDHQZIX235VVGBPXRD5HDXOCVI7EJC3CBYCXKIX",
@@ -690,9 +764,11 @@
    "sent": 4,
    "agree": 4,
    "alarms": 0,
-   "copies": "8db980b3d7bcac96941a6ab4689ca0f90b7a39410482c3224ce8f2578aac18fa",
-   "upgrade": "ea418fe4e844db8266bd502de28f0fca60a5d99615beb68ee62e7d9a4d35cfea",
-   "seconds": 45
+   "deaf": 0,
+   "copies": "7434f0492a6f864a78fecdd25f682ec5ff78e8b3bd56d80b0cbf34b0afee5b5b",
+   "upgrade": "d5ed1d299580dba8aa1a7932a9f3574c76452a8d5134b8ff4edf725bd358447c",
+   "found": [],
+   "seconds": 30
   },
   {
    "contract": "CCT3UW3VMDGU5ZEDSLDHQZIX235VVGBPXRD5HDXOCVI7EJC3CBYCXKIX",
@@ -708,9 +784,10 @@
    "sent": 4,
    "agree": 4,
    "alarms": 4,
-   "copies": "b5fc2fd4ae3cb6124ef61de4be90b56bb352990e3702912aae8b625179900c1b",
-   "upgrade": "ee48b4c3049b234106a7eda5af3253dacc55f36bf94a24262bcf69dfbb9ea9a6",
-   "seconds": 40
+   "deaf": 0,
+   "copies": "0168ffabc442c08a150b87cc8a52deb98f5af9f6d82c07449a9bbf36cba6dfbc",
+   "upgrade": "4d713a04ecc922db72750777767bd3b794672dc66082d1bf5a40a7c1f6b05675",
+   "seconds": 31
   }
  ]
 }

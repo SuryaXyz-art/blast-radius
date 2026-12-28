@@ -8,7 +8,7 @@ Built for Stellar Hacks: Full Orbit (December 2026).
 
 ## How to run
 
-You need [Node.js](https://nodejs.org) 22.12 or newer. No wallet, no account, no board and no environment variables. In a copy of this repository:
+You need [Node.js](https://nodejs.org) 22.20 or newer. No wallet, no account, no board and no environment variables. In a copy of this repository:
 
 ```bash
 npm install
@@ -30,7 +30,7 @@ npm run check        # types and tests, offline
 npm run replay       # shows a recorded run again, offline
 ```
 
-Everything was tested on Windows 11, and the JavaScript parts also on Ubuntu 24.04.
+Everything was tested on Windows 11, and the JavaScript parts also on Ubuntu 24.04. On Ubuntu, Node 22.12.0 itself crashed now and then, so take a newer one.
 
 ### What is real, and what is a stand-in
 
@@ -208,18 +208,17 @@ You allow the board once, and from then on the page finds it by itself. When exa
 | First press, for the guard itself | [transaction](https://stellar.expert/explorer/testnet/tx/1fa979e9dbd4aa08bd05f88cc8fdcfae9c8a7b16c0c7cadbb35ac38b98a96d09) |
 | Press for one pull request | [transaction](https://stellar.expert/explorer/testnet/tx/18a6484c3c98a92ea01dbc3b52e9e191a3552080d10294bdaa8c946e3948bf5d) |
 
-**On mainnet**, read-only, 26 December 2026, with `node scripts/survey.mjs` on 14 contracts that were upgraded this month:
+**With contracts from mainnet**, on 29 December 2026, with `node scripts/survey.mjs`. It took 14 contracts that were upgraded this month, copied each with its live data to testnet, really upgraded one copy, and sent the same calls to both. 12 of 14 could be tested. One refuses the swap, and for one, none of the calls we found works on today's data.
 
-| Question | Result |
+| New code in the copy | 115 calls, sent to both copies |
 |---|---|
-| Does it raise false alarms? Same code, 14 contracts | **0 alarms in 120 testable calls** |
-| The previous code of the same contracts, which worked days ago | 0 alarms in 120 testable calls, and 7 different answers found |
-| Could it test real transactions? | On 4 of 14. On 8, only read questions still worked, so it asks a person to look. One gave no verdict and one refuses the swap |
-| Code that was live for a moment between two upgrades on 24 December | 15 of 15 testable read questions break, and the tool warns that this code has no upgrade function |
+| The same code. Are there false alarms? | **0 alarms, 0 different answers** |
+| Broken code. Does the alarm work? | **114 alarms.** The last call doesn't work on a copy, not even with the old code, and the report says so |
+| The previous code of the same contract | 4 alarms and 7 different answers. All 4 call functions that the previous code doesn't have |
 
-The third row matters: old calls often fail today, for example because the balance is gone. **Add your own calls to get a real answer.**
+In all three rounds, the real transactions agreed with the first look in 114 of 115 calls, and the last one is the call that doesn't work on a copy. For 9 of the 12 contracts, only read questions still worked, so the tool asks a person to look. Old calls often fail today, for example because the balance is gone. **Add your own calls to get a real answer.**
 
-The full table is in [examples/survey-result.json](examples/survey-result.json). It is a small number of contracts on one day: evidence, not a guarantee. All of it is simulated and **none of it is a finding against those projects**.
+The full table, with links to the copies, is in [examples/survey-result.json](examples/survey-result.json). It is a small number of contracts on one day: evidence, not a guarantee. The original contracts were only read, and **none of this is a finding against those projects**.
 
 ## Use it on your contract
 

@@ -8,7 +8,7 @@
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail).
 
-[How to run](#how-to-run) · [How it works](#how-it-works) · [Proof](#proof) · [Guide](docs/guide.md) · [Architecture](#architecture) · [Limitations](#limitations)
+**[Open the live page](https://suryaxyz-art.github.io/blast-radius/)** · [How to run](#how-to-run) · [How it works](#how-it-works) · [Proof](#proof) · [Guide](docs/guide.md) · [Architecture](#architecture) · [Limitations](#limitations)
 
 ![The crash test. New code hits a vault. The Shop and the Lender fall over. The Club still says OK, but it is broken inside.](docs/crash.jpg)
 
@@ -35,7 +35,9 @@ In the example, the new version only renames one storage key. It compiles, and t
 
 ## How to run
 
-You need [Node.js](https://nodejs.org) 22.20 or newer. No wallet, no account, no board and no environment variables.
+The page is online at **<https://suryaxyz-art.github.io/blast-radius/>**. You need no wallet, no account and no board.
+
+To run it on your own computer, you need [Node.js](https://nodejs.org) 22.20 or newer. There are no environment variables and no secrets.
 
 ```bash
 git clone https://github.com/SuryaXyz-art/blast-radius.git
@@ -44,7 +46,7 @@ npm install
 npm run web
 ```
 
-Open <http://localhost:5178> and press **Crash-test it**. After about 30 seconds you see what the upgrade does to three people and three apps, and every line links to its transactions. Then scroll down, build your own lock, and try to force the bad code through.
+Open <http://localhost:5178>, or the live page, and press **Crash-test it**. After about 30 seconds you see what the upgrade does to three people and three apps, and every line links to its transactions. Then scroll down, build your own lock, and try to force the bad code through.
 
 Without a browser:
 
@@ -63,14 +65,12 @@ The testnet commands make and fund their own accounts. Tested on Windows 11, and
 
 ```mermaid
 flowchart LR
-  A[New code] --> B[Two copies<br>on testnet]
-  B --> C[Upgrade<br>one copy]
-  C --> D[Same calls<br>to both]
+  A[New code] --> B[Two copies on testnet,<br>one gets the upgrade]
+  B --> D[Same calls<br>to both]
   D --> E{Does anything<br>break?}
   E -- yes --> F[Refused]
   E -- no --> G[Two witnesses<br>repeat it]
-  G --> H[A person<br>presses the button]
-  H --> I[Upgrade]
+  G --> H[A person presses,<br>and it upgrades]
 ```
 
 ### 1. The crash test

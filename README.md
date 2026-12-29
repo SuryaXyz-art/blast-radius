@@ -36,7 +36,9 @@ The people who approve new code for a contract often see only a fingerprint or a
 - which **other apps** call the contract and break with it
 - which calls still say "success" but fail inside
 
-In the example, the new version only renames one storage key. It compiles, the change looks tidy, and all its own tests pass. After the upgrade, everybody's balance reads zero.
+In the example, the new version only renames one storage key. It compiles, the change looks tidy, and [all its own tests pass](.github/workflows/check.yml). After the upgrade, everybody's balance reads zero.
+
+Approving without seeing is a real risk. In 2025, the signers at Bybit saw a normal screen, but the real transaction swapped the code of their wallet, and [$1.46 billion were gone](https://www.certik.com/resources/blog/bybit-incident-technical-analysis). That was not on Stellar. But Stellar contracts change their code too: we found [14 that did it in December 2026](examples/survey-contracts.json).
 
 **Who it is for:** small teams that run an upgradeable vault, token or lending contract, and the people who sign or vote on its upgrades.
 
@@ -48,6 +50,13 @@ In the example, the new version only renames one storage key. It compiles, the c
 | **Approval lock** | A contract that allows an upgrade only after two witnesses repeated the test and a person pressed a button |
 | **GitHub guard** | The same button protects the code: no change gets into the main branch without a press |
 | **Approval board** | A [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao) that makes its own key and signs only when somebody presses it. A drawn button works without one |
+
+**What is new:**
+
+- It also tests the **other apps** that use the contract, with calls that really happened.
+- It finds the calls that still say "success" but fail inside.
+- It tests itself: a call counts only when it notices broken code.
+- One button guards two doors: the contract, and the code that it is made from.
 
 ## How to run
 
@@ -66,7 +75,7 @@ Without a browser:
 
 | Command | What it does | Network |
 |---|---|---|
-| `npm run demo` | The crash test of the page, about 35 seconds | testnet |
+| `npm run demo` | The crash test of the page, less than a minute | testnet |
 | `npm run live-check` | Crash test and lock, with nine ways to cheat, about two minutes | testnet |
 | `npm run lock-check` | A lock for a contract of your own, about two minutes | testnet |
 | `npm run guard-check` | The GitHub guard, about a minute | testnet |

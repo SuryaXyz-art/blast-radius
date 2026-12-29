@@ -14,6 +14,6 @@ The real run. It takes the calls that the [engine](../engine) found and makes th
 On Stellar, the contract [twin](../contracts/twin) makes the copies.
 
 ```bash
-npm run demo                # one real run on testnet, about 35 seconds
+npm run demo                # one real run on testnet, less than a minute
 npx vitest run rehearsal    # offline
 ```

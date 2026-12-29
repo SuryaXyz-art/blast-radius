@@ -1,0 +1,418 @@
+WEBVTT
+
+00:00:00.250 --> 00:00:03.700
+This vault holds the
+money of three people.
+
+00:00:03.800 --> 00:00:06.752
+Somebody wants to change its
+code. This is all you get to see:
+
+00:00:06.792 --> 00:00:08.900
+Do you approve?
+
+00:00:09.350 --> 00:00:11.900
+Everybody’s balance now says 0.
+
+00:00:12.300 --> 00:00:13.760
+One renamed word did this.
+
+00:00:13.800 --> 00:00:16.000
+You couldn’t have known.
+
+00:00:16.800 --> 00:00:17.960
+Blast Radius
+
+00:00:18.000 --> 00:00:21.360
+Crash-test new code on a copy,
+before it breaks the real thing.
+
+00:00:21.400 --> 00:00:23.257
+Our track for Stellar Hacks: Full Orbit
+
+00:00:23.297 --> 00:00:26.000
+Six short tracks. Turn the sound on.
+
+00:00:26.300 --> 00:00:28.000
+The problem
+
+00:00:28.350 --> 00:00:32.300
+A smart contract is a
+program that holds money.
+
+00:00:32.500 --> 00:00:36.800
+Its owner can swap the program
+inside. The money stays.
+
+00:00:37.000 --> 00:00:40.900
+Other apps plug into it.
+
+00:00:41.100 --> 00:00:46.000
+One bad swap and they all go
+down. That’s the blast radius.
+
+00:00:46.350 --> 00:00:47.493
+It has already happened.
+
+00:00:47.533 --> 00:00:49.247
+$1.46 billion. Bybit, February 2025.
+
+00:00:49.287 --> 00:00:53.620
+The signers saw a normal screen. But the real
+transaction swapped the code of their wallet.
+
+00:00:53.660 --> 00:00:55.660
+Both on other blockchains, not on Stellar.
+
+00:00:55.700 --> 00:00:57.605
+$5 million. Wasabi Protocol, April 2026.
+
+00:00:57.645 --> 00:00:59.217
+A stolen key pushed bad upgrades.
+
+00:00:59.257 --> 00:01:03.000
+We found 14 Stellar contracts that
+swapped their code this December.
+
+00:01:03.200 --> 00:01:08.000
+This is for you, if you own a contract,
+sign its upgrades, or build an app on it.
+
+00:01:08.300 --> 00:01:10.000
+The crash test
+
+00:01:10.300 --> 00:01:12.760
+Car makers crash a copy. Never your car.
+
+00:01:12.800 --> 00:01:16.000
+We do the same with new code.
+
+00:01:16.500 --> 00:01:19.500
+Copy the contract and its apps. Twice.
+
+00:01:19.800 --> 00:01:22.900
+Put the new code into one copy.
+
+00:01:23.200 --> 00:01:26.300
+Send the same calls to both.
+
+00:01:26.600 --> 00:01:30.000
+Compare. All for real, on Stellar testnet.
+
+00:01:30.400 --> 00:01:31.500
+Now for real.
+
+00:01:31.540 --> 00:01:35.000
+It only renames one thing. It looks tidy.
+
+00:01:35.200 --> 00:01:38.700
+30 seconds of real
+transactions on two copies.
+
+00:01:38.800 --> 00:01:41.160
+It breaks the vault.
+
+00:01:41.200 --> 00:01:46.000
+3 of 11 calls break.
+All three apps are hit.
+
+00:01:46.300 --> 00:01:47.776
+The sneaky one: a hidden break.
+
+00:01:47.816 --> 00:01:49.460
+The Club still says “OK”.
+
+00:01:49.500 --> 00:01:50.976
+But inside, the payment failed.
+
+00:01:51.016 --> 00:01:54.000
+You would find out too late.
+
+00:01:54.400 --> 00:01:56.210
+Alice had 95 XLM. The new code says 0.
+
+00:01:56.250 --> 00:02:02.000
+Her money is still in the vault.
+The new code just can’t find it.
+
+00:02:02.350 --> 00:02:03.960
+Every line is a real transaction.
+
+00:02:04.000 --> 00:02:08.000
+Anybody can open it and check.
+
+00:02:08.400 --> 00:02:09.500
+And good code?
+
+00:02:09.540 --> 00:02:15.600
+This version adds one new function.
+
+00:02:15.800 --> 00:02:16.900
+It holds.
+
+00:02:16.940 --> 00:02:18.083
+All 11 calls still work.
+
+00:02:18.123 --> 00:02:20.000
+Now you know before you approve.
+
+00:02:20.300 --> 00:02:22.000
+The proof
+
+00:02:22.300 --> 00:02:25.900
+A test that always says
+“fine” is worthless.
+
+00:02:26.100 --> 00:02:27.624
+So we break the code on purpose.
+
+00:02:27.664 --> 00:02:30.000
+The alarm has to ring.
+
+00:02:30.350 --> 00:02:34.500
+Then we took 14 contracts
+from Stellar’s main network.
+
+00:02:34.700 --> 00:02:38.500
+12 could be tested, with 115 calls.
+
+00:02:38.700 --> 00:02:40.414
+The same code again: 0 false alarms.
+
+00:02:40.454 --> 00:02:44.502
+For 9 of the 12, only reading still worked.
+Then the tool says so, and asks a person.
+
+00:02:44.542 --> 00:02:48.000
+Broken code: 114 of 115 alarms rang.
+
+00:02:48.300 --> 00:02:50.750
+Side A: see the damage.
+
+00:02:51.400 --> 00:02:54.000
+Side B: stop it.
+
+00:02:54.300 --> 00:02:56.000
+The lock
+
+00:02:56.300 --> 00:03:00.700
+A warning can be ignored. A lock can’t.
+
+00:03:01.000 --> 00:03:02.524
+Three bolts keep the vault shut.
+
+00:03:02.564 --> 00:03:04.160
+Witness 1 repeats the crash test.
+
+00:03:04.200 --> 00:03:06.200
+Witness 2 repeats it, on another computer.
+
+00:03:06.240 --> 00:03:08.160
+A person presses a button.
+
+00:03:08.200 --> 00:03:14.000
+Only when all three are
+open, the code can change.
+
+00:03:14.300 --> 00:03:15.400
+Let’s cheat.
+
+00:03:15.440 --> 00:03:19.100
+We push the bad code in, without any test.
+
+00:03:19.300 --> 00:03:20.400
+Refused.
+
+00:03:20.440 --> 00:03:22.700
+The lock says no. Two tests are missing.
+
+00:03:22.900 --> 00:03:28.000
+Then a witness runs the
+test, and refuses too.
+
+00:03:28.350 --> 00:03:29.560
+Now the good code.
+
+00:03:29.600 --> 00:03:30.960
+Witness 1 passes it.
+
+00:03:31.000 --> 00:03:33.160
+Witness 2 passes it.
+
+00:03:33.200 --> 00:03:36.600
+A person signs it.
+
+00:03:36.800 --> 00:03:37.900
+Upgraded.
+
+00:03:37.940 --> 00:03:42.000
+One approval works once. The
+next change starts from zero.
+
+00:03:42.300 --> 00:03:44.000
+The button
+
+00:03:44.400 --> 00:03:45.500
+This is the button.
+
+00:03:45.540 --> 00:03:50.360
+A small board called Dabao, made by
+Baochip. Our own program runs on it.
+
+00:03:50.400 --> 00:03:56.000
+It made its own secret key. It
+signs only when a finger presses.
+
+00:03:56.350 --> 00:03:58.960
+The page asks.
+
+00:03:59.000 --> 00:04:00.510
+You press.
+
+00:04:00.550 --> 00:04:01.931
+Stellar checks the signature.
+
+00:04:01.971 --> 00:04:06.000
+A password can be stolen from
+far away. A finger can’t.
+
+00:04:06.300 --> 00:04:08.000
+The guard
+
+00:04:08.300 --> 00:04:11.160
+The same button guards our code on GitHub.
+
+00:04:11.200 --> 00:04:16.000
+A stolen password is not enough.
+Every change needs a press.
+
+00:04:16.350 --> 00:04:18.060
+A real change to our real project.
+
+00:04:18.100 --> 00:04:20.260
+GitHub waits for the owner’s button.
+
+00:04:20.300 --> 00:04:24.000
+Merging is blocked. Even for the owner.
+
+00:04:24.400 --> 00:04:25.500
+One press. Two cameras.
+
+00:04:25.540 --> 00:04:26.980
+The thumb goes down …
+
+00:04:27.400 --> 00:04:31.300
+… the board signs, and
+Stellar writes it down.
+
+00:04:31.500 --> 00:04:34.600
+The gate opens. 29 December, 14:14.
+
+00:04:35.000 --> 00:04:40.000
+Now GitHub says yes. Merged.
+
+00:04:40.300 --> 00:04:41.400
+Now be the thief.
+
+00:04:41.440 --> 00:04:44.700
+You even know the password.
+
+00:04:44.900 --> 00:04:46.000
+Refused.
+
+00:04:46.040 --> 00:04:50.000
+The password is right. But nobody pressed.
+
+00:04:50.350 --> 00:04:52.060
+But read before you press!
+
+00:04:52.100 --> 00:04:54.160
+This “tidy-up” sends 10% to a stranger.
+
+00:04:54.200 --> 00:04:58.000
+The board can’t read code. You can.
+
+00:04:58.300 --> 00:04:59.400
+Before
+
+00:04:59.440 --> 00:05:01.460
+You see 64 characters. You hope.
+
+00:05:01.500 --> 00:05:02.600
+After
+
+00:05:02.640 --> 00:05:05.660
+You see what breaks. You decide.
+
+00:05:05.700 --> 00:05:06.800
+Under the hood
+
+00:05:06.840 --> 00:05:09.269
+8 contracts in Rust. More
+than 200 automatic tests.
+
+00:05:09.309 --> 00:05:10.409
+0 servers of our own.
+
+00:05:10.449 --> 00:05:12.306
+Our own firmware waits for your finger.
+
+00:05:12.346 --> 00:05:16.000
+Stellar testnet: every test
+leaves real transactions.
+
+00:05:16.300 --> 00:05:17.400
+To be honest …
+
+00:05:17.440 --> 00:05:19.583
+Test network only. Nobody
+has audited it yet.
+
+00:05:19.623 --> 00:05:21.813
+A pass covers only the
+calls that were tested.
+
+00:05:21.853 --> 00:05:23.758
+Lose the board, and the lock stays shut.
+
+00:05:23.798 --> 00:05:27.179
+A thief in your account can turn the
+guard off, but can’t fake a press.
+
+00:05:27.219 --> 00:05:30.029
+Still missing: a rescue plan
+for lost boards, and an audit.
+
+00:05:30.069 --> 00:05:31.169
+Anybody can use it.
+
+00:05:31.209 --> 00:05:34.732
+No expert needed. If you can press a
+button, you can protect your project.
+
+00:05:34.772 --> 00:05:37.106
+Try the crash test. Open
+the page and click once.
+
+00:05:37.146 --> 00:05:39.622
+Lock your contract. With
+two friends and one button.
+
+00:05:39.662 --> 00:05:42.186
+Guard your project. On
+GitHub, in about five minutes.
+
+00:05:42.226 --> 00:05:44.000
+Free. Open source. Made for everybody.
+
+00:05:44.800 --> 00:05:45.900
+Crash it yourself.
+
+00:05:45.940 --> 00:05:47.845
+No wallet. No account. About 30 seconds.
+
+00:05:47.885 --> 00:05:52.800
+suryaxyz-art.github.io/blast-radius
+
+00:05:53.500 --> 00:05:59.960
+One button. Two doors. Open to everybody.

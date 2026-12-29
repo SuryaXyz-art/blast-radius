@@ -10,6 +10,7 @@ import demo from './demo-town.json';
 import { BoardSign } from './board-sign.js';
 import { Desk } from './desk.js';
 import { $ } from './dom.js';
+import { openFilm } from './film.js';
 import { GuardRoom } from './guard-room.js';
 import { Lab, type Job } from './lab.js';
 import { LockRoom } from './lock-room.js';
@@ -85,6 +86,7 @@ const remember = (name: 'project' | 'lock', value: string, place: string) => {
   history.replaceState(null, '', `?${query.toString().replaceAll('%2F', '/')}#${place}`);
 };
 
+openFilm();
 const guard = new GuardRoom($<HTMLElement>('#guard-room'), desk);
 const lockForm = $<HTMLFormElement>('#lock-form');
 const realLock = new RealLockRoom($<HTMLElement>('#real-lock-room'), desk, testOnStage, (lock) => {

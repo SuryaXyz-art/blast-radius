@@ -38,13 +38,17 @@ Also on 27 December. In the practice shop of the page, three presses on the Daba
 
 ## The guard, on GitHub itself
 
-On 29 December 2026 the owner of this repository switched its guard on, with a press on the Dabao:
+On 29 December 2026 the owner of this repository switched its guard on, with a press on the Dabao. The next change came as a pull request, and GitHub refused to merge it until the owner pressed again:
 
 | Step | Link |
 |---|---|
 | The approval book of this repository | [`CDG4WO…KV6W`](https://stellar.expert/explorer/testnet/contract/CDG4WOZ6SJWLQJZ5ASXVJRAHI3KJ4ODZWVV7GOMDFXZ5XZBRVDRKKV6W) |
 | The change that adds the guard | [commit](https://github.com/SuryaXyz-art/blast-radius/commit/3d634448c2d5e2a2a42e18c9a1dcdf95b9e89437) |
 | The press for exactly this change | [transaction](https://stellar.expert/explorer/testnet/tx/f43909006783dac289aaf9693c1fba4b072af1e2052dbe88acbf9a5080726c71) |
+| The first pull request behind the guard | [pull request 1](https://github.com/SuryaXyz-art/blast-radius/pull/1) |
+| The press that opened the gate for it, at 14:14 | [transaction](https://stellar.expert/explorer/testnet/tx/d58875f4cb099825fa5c0ed6d28c49f7c0407e0a796604de4614474820c45952) |
+
+![GitHub refuses to merge, because the check owner-button is still waiting.](images/github-blocked.jpg)
 
 You can check it yourself. This asks GitHub and Stellar, and needs no account:
 

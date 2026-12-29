@@ -1,26 +1,42 @@
+<div align="center">
+
+<img src="docs/images/logo.png" width="88" alt="">
+
 # Blast Radius
+
+**Crash-test new code on a copy, before it breaks the real thing.**
 
 [![Check](https://github.com/SuryaXyz-art/blast-radius/actions/workflows/check.yml/badge.svg)](https://github.com/SuryaXyz-art/blast-radius/actions/workflows/check.yml)
 [![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-7D00FF)](#contracts-on-testnet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**Crash-test a Stellar contract upgrade on a real copy, see which apps break with it, and let nothing through without a press on a real button.**
+**[Try it live](https://suryaxyz-art.github.io/blast-radius/)** · **[Watch the film](https://suryaxyz-art.github.io/blast-radius/#film)** · [Guide](docs/guide.md) · [Proof](#proof) · [All documents](docs/README.md)
+
+<a href="https://suryaxyz-art.github.io/blast-radius/#film"><img src="docs/images/film.gif" width="800" alt="A preview of the film. New code breaks the vault, the lock refuses it, and a press on a real button opens the gate."></a>
+
+The film takes six minutes and uses simple words. You can also [read it](docs/film.md).
+
+</div>
+
+A Stellar contract can replace its own code while it holds other people's money. Blast Radius tries the new code on a real copy first, shows which apps break with it, and lets nothing through without a press on a real button. **Anybody can use it: you need no wallet, no account and no board.**
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail).
 
-**[Open the live page](https://suryaxyz-art.github.io/blast-radius/)** · [How to run](#how-to-run) · [How it works](#how-it-works) · [Proof](#proof) · [Guide](docs/guide.md) · [Architecture](#architecture) · [Limitations](#limitations)
+## Try it in 30 seconds
 
-![The crash test. New code hits a vault. The Shop and the Lender fall over. The Club still says OK, but it is broken inside.](docs/crash.jpg)
+1. Open **<https://suryaxyz-art.github.io/blast-radius/>** and press **Crash-test it**.
+2. Watch what the new code does to three people and three apps. Every line links to its transactions.
+3. Scroll down, build your own lock, and try to force the bad code through. Or type a project on GitHub and see what is waiting there.
 
 ## The problem
 
-A Stellar contract can replace its own code while it holds other people's money. The people who approve this often see only a fingerprint or a proposal number. They can't see:
+The people who approve new code for a contract often see only a fingerprint or a proposal number. They can't see:
 
 - which user actions stop working on today's data
 - which **other apps** call the contract and break with it
 - which calls still say "success" but fail inside
 
-In the example, the new version only renames one storage key. It compiles, and the change looks tidy. After the upgrade, everybody's balance reads zero.
+In the example, the new version only renames one storage key. It compiles, the change looks tidy, and all its own tests pass. After the upgrade, everybody's balance reads zero.
 
 **Who it is for:** small teams that run an upgradeable vault, token or lending contract, and the people who sign or vote on its upgrades.
 
@@ -35,9 +51,7 @@ In the example, the new version only renames one storage key. It compiles, and t
 
 ## How to run
 
-The page is online at **<https://suryaxyz-art.github.io/blast-radius/>**. You need no wallet, no account and no board.
-
-To run it on your own computer, you need [Node.js](https://nodejs.org) 22.20 or newer. There are no environment variables and no secrets.
+You need [Node.js](https://nodejs.org) 22.20 or newer. There are no environment variables and no secrets.
 
 ```bash
 git clone https://github.com/SuryaXyz-art/blast-radius.git
@@ -46,7 +60,7 @@ npm install
 npm run web
 ```
 
-Open <http://localhost:5178>, or the live page, and press **Crash-test it**. After about 30 seconds you see what the upgrade does to three people and three apps, and every line links to its transactions. Then scroll down, build your own lock, and try to force the bad code through.
+Then open <http://localhost:5178>.
 
 Without a browser:
 
@@ -92,11 +106,13 @@ It finds the real calls of the last seven days, including those that came throug
 
 This works for contracts on testnet and mainnet. The original is only read.
 
+![The crash test. New code hits a vault. The Shop and the Lender fall over. The Club still says OK, but it is broken inside.](docs/images/crash.jpg)
+
 ### 2. The approval lock
 
 The gate is a contract that becomes the admin of your contract. It allows an upgrade only when two witnesses passed exactly this code, a board signed exactly this proposal, and the proposal has not been used.
 
-![The lock with three bolts. A witness refused the bad code.](docs/lock.jpg)
+![The lock with three bolts. A witness refused the bad code.](docs/images/lock.jpg)
 
 ### 3. The GitHub guard
 
@@ -104,9 +120,13 @@ The lock protects the contract. The guard protects the code that it is made from
 
 A thief with the owner's account can switch the check off, but can't fake a press, and the lock on Stellar stays closed.
 
-![Two pull requests, each in front of its own gate. One is open, because the owner pressed the button. The other one is refused.](docs/guard.jpg)
+This repository uses it too: the guard is [owner-button.yml](.github/workflows/owner-button.yml). On 29 December 2026, GitHub refused to merge [pull request 1](https://github.com/SuryaXyz-art/blast-radius/pull/1) until its owner pressed the button:
 
-This repository uses it too: the guard is [owner-button.yml](.github/workflows/owner-button.yml).
+| Before the press | After the press |
+|---|---|
+| ![GitHub refuses to merge, because the check owner-button is still waiting.](docs/images/github-blocked.jpg) | ![The board on the desk, and GitHub after the press. The check owner-button is green.](docs/images/one-press.jpg) |
+
+No project at hand? The page has a small practice shop, where you can also play the thief.
 
 [The guide](docs/guide.md) shows how to use all three on your own contract and project.
 
@@ -128,24 +148,30 @@ This repository uses it too: the guard is [owner-button.yml](.github/workflows/o
 | A loan with the old code, and the same loan with the new code | [works](https://stellar.expert/explorer/testnet/tx/75158e9365453fee5da3ec4522e8a336e17a06e83a9e0a29604636d0ece30694), [fails](https://stellar.expert/explorer/testnet/tx/eb4bcd18674adb4c2186b2e7ddc5a2aad7623a359fe8a290d1a9d77332a5434a) |
 | An upgrade approved with a real Dabao | [press](https://stellar.expert/explorer/testnet/tx/4efd2708532eabbc5f3c260fc337a56e740457ed58527f90a63dccc96d188d70), [upgrade](https://stellar.expert/explorer/testnet/tx/71c268e6b0f86a223ddf24d763efa63959b8e62e6e0d63978888b62a08e66cef) |
 | The guard of **this repository**, switched on with the same Dabao | [press](https://stellar.expert/explorer/testnet/tx/f43909006783dac289aaf9693c1fba4b072af1e2052dbe88acbf9a5080726c71), [change](https://github.com/SuryaXyz-art/blast-radius/commit/3d634448c2d5e2a2a42e18c9a1dcdf95b9e89437) |
+| The first pull request that GitHub blocked until that press | [press](https://stellar.expert/explorer/testnet/tx/d58875f4cb099825fa5c0ed6d28c49f7c0407e0a796604de4614474820c45952), [pull request](https://github.com/SuryaXyz-art/blast-radius/pull/1) |
 | A code change approved with the same Dabao, in the practice shop | [press](https://stellar.expert/explorer/testnet/tx/5db53717a7179589aecefa80ff921e78bbf35bde1fde7cb25b10e2d3bd4ce5c8) |
 
 **With contracts from mainnet:** of 14 contracts that were upgraded in December 2026, 12 could be copied and tested. With the same code there were **0 false alarms in 115 calls**. With broken code, 114 of 115 raised the alarm, and the last call can't run on a copy at all. For 9 of the 12, only read questions still worked, so the tool asks a person to look. This is not a finding against those projects.
 
 All runs, contracts and transactions: [docs/proof.md](docs/proof.md)
 
-## Architecture
+## Project map
 
-```text
-engine/     the first look and the verdicts. No server and no Node-only code, so the page runs it in your browser
-rehearsal/  the real run: copies, upgrade and transactions on testnet
-lock/       proposals, witnesses, the board and the practice town
-guard/      the GitHub guard: the approval book, the file for the project and the rule for GitHub
-cli/        the stellar-blast command
-web/        the page
-contracts/  gate, approval book, twin, coin, runner, vault, app and practice, in Rust
-firmware/   the approval firmware for the Dabao
-```
+Every folder has its own short guide.
+
+| Folder | What is inside |
+|---|---|
+| [engine](engine) | The first look and the verdicts. No server and no Node-only code, so the page runs it in your browser |
+| [rehearsal](rehearsal) | The real run: copies, upgrade and transactions on testnet |
+| [lock](lock) | Proposals, witnesses, the board and the practice town |
+| [guard](guard) | The GitHub guard: the approval book, the file for the project and the rule for GitHub |
+| [cli](cli) | The `stellar-blast` command |
+| [web](web) | The page |
+| [contracts](contracts) | Eight contracts in Rust: gate, approval book, twin, coin, runner, vault, app and practice |
+| [firmware](firmware) | The approval firmware for the Dabao |
+| [scripts](scripts) | Live checks on testnet, the survey and the upload of the contracts |
+| [examples](examples) | Recorded results from real contracts |
+| [docs](docs) | Guide, proof, limitations and the text of the film |
 
 Good places to start reading: [rehearsal/src/run.ts](rehearsal/src/run.ts), [contracts/twin/src/lib.rs](contracts/twin/src/lib.rs), [engine/src/crash-test.ts](engine/src/crash-test.ts), [contracts/gate/src/lib.rs](contracts/gate/src/lib.rs) and [guard/owner-button.mjs](guard/owner-button.mjs).
 
@@ -184,17 +210,7 @@ Good places to start reading: [rehearsal/src/run.ts](rehearsal/src/run.ts), [con
 | Club | [`CC24DR…LTQ6`](https://stellar.expert/explorer/testnet/contract/CC24DRNHZFIS57DDCXIAZ4FOKPC3JDJVJY5WEOOIR5C6DVKSODLRLTQ6) |
 | Lender | [`CAAL5D…TQ6R`](https://stellar.expert/explorer/testnet/contract/CAAL5DWOBEIMJEDKJBFA6273VZJXCP6DDQHULVCW3HAA4XOR5AGNTQ6R) |
 
-### Deploy
-
-The contracts are on testnet already, so you need this only after changing them:
-
-```bash
-scripts/build-contracts.ps1   # compiles the contracts from source and tests them
-npm run deploy                # uploads what testnet doesn't have yet, and writes the addresses into the code
-npm run deploy -- --check     # compares testnet with the files in contracts/wasm
-```
-
-On other systems than Windows, use `stellar contract build` and `cargo test` in `contracts/`. The page needs no server of its own.
+How to build and upload them: [contracts/README.md](contracts/README.md#build-and-upload)
 
 ## Limitations
 
@@ -211,6 +227,8 @@ The full list: [docs/limitations.md](docs/limitations.md)
 
 All code here was written during the submission period. The firmware is a change to [xous-core](https://github.com/betrusted-io/xous-core), which belongs to its authors. The builder made other projects for the Dabao before; none of their code is used.
 
-## License
+## Help and license
+
+Questions and ideas are welcome as an [issue](https://github.com/SuryaXyz-art/blast-radius/issues). To change something, read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 [MIT](LICENSE). The firmware follows the Apache 2.0 license of xous-core.

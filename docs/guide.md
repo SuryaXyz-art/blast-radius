@@ -1,6 +1,14 @@
 # Guide
 
+How to use Blast Radius for your own contract and your own project. New here? [The film](film.md) explains the idea in six minutes.
+
+- [Crash-test your contract](#crash-test-your-contract)
+- [Lock your contract, on testnet](#lock-your-contract-on-testnet)
+- [Guard your GitHub project](#guard-your-github-project)
+
 ## Crash-test your contract
+
+The easiest way is the [live page](https://suryaxyz-art.github.io/blast-radius/): open **Test your own contract** there. This is the same for the command line:
 
 ```bash
 npm run build

@@ -14,6 +14,7 @@ What is unfinished, simplified or not protected.
 - The Dabao has no screen, and its key is not encrypted. Somebody who takes the board can read it.
 - The board was tested with one Dabao, on one Windows PC.
 - The guard can't be stronger than GitHub. The owner can switch it off, and so can a thief with the owner's account. Somebody who may push branches to the project can also set a false green mark with a workflow of their own. But only the board can write into the approval book. The page and `stellar-blast guard` read that book, not GitHub's mark.
+- In a public project, GitHub blocks the trigger that tells the guard about a new pull request, until the owner [allows it](guide.md#let-the-guard-start-by-itself). Without that, nothing gets in, but the guard notices a pull request late, or when somebody writes `/pressed` under it.
 - The guard covers the main branch, not tags and releases. It looks at the last eight changes, and it does not notice when the whole history is set back to an older version that was approved.
 - The board can't show which change it signs, so a virus on the owner's computer could ask for a press for another one. The page and Stellar show afterwards which gate has opened.
 - The page is hosted on GitHub too, so a thief with that account could change it. For a real project, press from a copy of the page on your own computer.

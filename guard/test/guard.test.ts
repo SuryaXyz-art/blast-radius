@@ -3,7 +3,7 @@ import { Keypair, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { TESTNET } from '@blast-radius/engine';
 import { hex } from '@blast-radius/lock';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Book, GitHub, GUARD_PATH, isEnforced, markHistory, projectName, readGuardFile, RULE, stepDigest, warnings, workflowFile, type Commit, type FileChange } from '../src/index.js';
+import { Book, GitHub, GUARD_PATH, isEnforced, markHistory, projectName, readGuardFile, RULE, stepDigest, TRIGGERS, warnings, workflowFile, type Commit, type FileChange } from '../src/index.js';
 // @ts-expect-error A helper in plain JavaScript.
 import { fakeGitHub, NAME, PROJECT, treeHash } from './fake-github.mjs';
 
@@ -44,6 +44,11 @@ describe('the guard file', () => {
   it('carries the whole program, unchanged', () => {
     const inside = file.split("<<'PROGRAM'\n")[1]!.split('\n          PROGRAM\n')[0]!;
     expect(inside.split('\n').map((line) => line.replace(/^ {10}/, '')).join('\n')).toBe(SCRIPT.replaceAll('\r\n', '\n').trimEnd());
+  });
+
+  it('starts only on what the owner is told to allow on GitHub', () => {
+    const on = file.split('\non:\n')[1]!.split('\npermissions:')[0]!;
+    expect(on.match(/^ {2}\w+(?=:)/gm)!.map((name) => name.trim())).toEqual(TRIGGERS);
   });
 
   it('can be read back', () => {

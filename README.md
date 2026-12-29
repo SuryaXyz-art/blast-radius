@@ -42,7 +42,7 @@ In the example, the new version only renames one storage key. It compiles, the c
 
 ## What it does
 
-| | |
+| Part | What it does |
 |---|---|
 | **Crash test** | Copies the contract and the apps around it to testnet, upgrades one copy, and sends the same real calls to both |
 | **Approval lock** | A contract that allows an upgrade only after two witnesses repeated the test and a person pressed a button |

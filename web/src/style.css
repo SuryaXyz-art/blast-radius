@@ -215,7 +215,8 @@ thead th { border-bottom: 2px solid var(--ink); }
 .how h3 { margin-top: 1rem; }
 .limits { padding-left: 1.2rem; max-width: 62ch; display: grid; gap: .3rem; }
 footer { padding: 1.4rem var(--side); border-top: 2px solid var(--ink); color: var(--steel); font-size: .95rem; display: grid; gap: .6rem; }
-footer nav { display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; color: var(--ink); font-weight: 700; }
+footer nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; color: var(--ink); font-weight: 700; }
+footer nav a { padding: .2rem 0; }
 
 @media (max-width: 60rem) {
   .bar nav a:last-child { display: none; }

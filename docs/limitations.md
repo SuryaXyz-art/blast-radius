@@ -5,7 +5,7 @@ What is unfinished, simplified or not protected.
 - **Not audited, testnet only.** The code that sends transactions refuses to run on mainnet.
 - One real run sends at most 16 calls, the most serious ones first, and makes at most 96 copies. The other calls keep the verdict of the first look.
 - A copy is not the original. It lives at a new address and at the time of testnet, and new accounts sign for it. A contract with a fixed address or date inside its code can behave differently. Then the old code fails on its copy too, and the report says so.
-- The guard was tested with a stand-in for GitHub. It has not guarded a project on GitHub itself yet.
+- The guard runs on this repository since 29 December 2026. Before that, it was only tested with a stand-in for GitHub.
 - The lock has no emergency exit. If the board is lost, the contract can't be upgraded any more. A real version needs a slow recovery path.
 - In the practice lock, the keys of both witnesses are in one browser tab. A real lock never sees them: its witnesses use the command line or GitHub Actions.
 - The lock must be able to become the admin in one step. A contract whose new owner has to accept first does not fit yet.

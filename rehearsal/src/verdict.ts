@@ -45,11 +45,11 @@ export function settled(test: TestResult, result: RealResult | undefined): TestR
   return { ...test, verdict, reason, error: now.error };
 }
 
-/** The report of the dry run, corrected by what really happened. */
-export function withRealRun(report: Report, real: RealRun): Report {
+/** The report of the dry run, corrected by what really happened. `unsent` calls have only their dry run, so they never pass. */
+export function withRealRun(report: Report, real: RealRun, unsent = 0): Report {
   const found = new Map(real.results.map((result) => [result.id, result]));
   const deaf = real.results.filter(({ verdict }) => verdict === 'cant-tell').length;
-  const { notes, ...rest } = conclude(report, report.tests.map((test) => settled(test, found.get(test.id))));
+  const { notes, ...rest } = conclude(report, report.tests.map((test) => settled(test, found.get(test.id))), unsent);
   const about = `${deaf} of the ${real.results.length} calls that were sent ${deaf === 1 ? 'does' : 'do'} not work on a copy, not even with the old code. There, only the first look counts.`;
   return { ...rest, notes: deaf > 0 ? [about, ...notes] : notes, real };
 }

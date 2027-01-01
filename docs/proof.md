@@ -102,4 +102,6 @@ On 29 December 2026, with `node scripts/survey.mjs`. It took 14 contracts that w
 
 In all three rounds, the real transactions agreed with the first look in 114 of 115 calls, and the last one is the call that doesn't work on a copy. For 9 of the 12 contracts, only read questions still worked, so the tool asks a person to look. Old calls often fail today, for example because the balance is gone. **Add your own calls to get a real answer.**
 
+Since 1 January 2027 the tool is stricter: it looks at what a call does, not at where it comes from. In a new first look on that day, one of the other three contracts, `CAUQXH…`, also gets "a person should look", because none of its calls changes anything.
+
 The full table, with links to the copies, is in [examples/survey-result.json](../examples/survey-result.json). It is a small number of contracts on one day: evidence, not a guarantee. The original contracts were only read, and **none of this is a finding against those projects**.

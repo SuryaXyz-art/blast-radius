@@ -83,6 +83,8 @@ export interface TestResult {
   via: string[];
   error: TraceError | null;
   ledger: number;
+  /** Whether the call saves something by itself, without the upgrade. Only asked when nothing broke. */
+  writes?: boolean;
 }
 
 export interface AppResult {

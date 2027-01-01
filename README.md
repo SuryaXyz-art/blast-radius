@@ -160,7 +160,7 @@ No project at hand? The page has a small practice shop, where you can also play 
 | The first pull request that GitHub blocked until that press | [press](https://stellar.expert/explorer/testnet/tx/d58875f4cb099825fa5c0ed6d28c49f7c0407e0a796604de4614474820c45952), [pull request](https://github.com/SuryaXyz-art/blast-radius/pull/1) |
 | A code change approved with the same Dabao, in the practice shop | [press](https://stellar.expert/explorer/testnet/tx/5db53717a7179589aecefa80ff921e78bbf35bde1fde7cb25b10e2d3bd4ce5c8) |
 
-**With contracts from mainnet:** of 14 contracts that were upgraded in December 2026, 12 could be copied and tested. With the same code there were **0 false alarms in 115 calls**. With broken code, 114 of 115 raised the alarm, and the last call can't run on a copy at all. For 9 of the 12, only read questions still worked, so the tool asks a person to look. This is not a finding against those projects.
+**With contracts from mainnet:** of 14 contracts that were upgraded in December 2026, 12 could be copied and tested. With the same code there were **0 false alarms in 115 calls**. With broken code, 114 of 115 raised the alarm, and the last call can't run on a copy at all. For 9 of the 12, only read questions still worked, so the tool asked a person to look. This is not a finding against those projects.
 
 All runs, contracts and transactions: [docs/proof.md](docs/proof.md)
 

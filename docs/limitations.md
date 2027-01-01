@@ -3,7 +3,7 @@
 What is unfinished, simplified or not protected.
 
 - **Not audited, testnet only.** The code that sends transactions refuses to run on mainnet.
-- One real run sends at most 16 calls, the most serious ones first, and makes at most 96 copies. The other calls keep the verdict of the first look.
+- One real run sends at most 16 calls, the most serious ones first, and makes at most 96 copies. If a call that changes something does not fit or could not be sent, the result is "a person should look". Plain questions that do not fit keep the verdict of the first look.
 - A copy is not the original. It lives at a new address and at the time of testnet, and new accounts sign for it. A contract with a fixed address or date inside its code can behave differently. Then the old code fails on its copy too, and the report says so.
 - The guard runs on this repository since 29 December 2026. Before that, it was only tested with a stand-in for GitHub.
 - The lock has no emergency exit. If the board is lost, the contract can't be upgraded any more. A real version needs a slow recovery path.
@@ -19,6 +19,6 @@ What is unfinished, simplified or not protected.
 - The board can't show which change it signs, so a virus on the owner's computer could ask for a press for another one. The page and Stellar show afterwards which gate has opened.
 - The page is hosted on GitHub too, so a thief with that account could change it. For a real project, press from a copy of the page on your own computer.
 - An approval names a version by Git's own fingerprint, which is SHA-1. It stays on Stellar for about 180 days unless somebody renews it. Testnet is also wiped from time to time. Then a project needs a new book: switch the rule off, take the guard file out, and set the guard up again.
-- A pass covers only the calls that were tested. It does not replace an audit.
+- A pass covers only the calls that were tested, and at least one of them must change something. It does not replace an audit.
 - Stellar's public servers remember about seven days. A quieter app can be missed, and so can a call without any event.
 - Contracts with a delay before upgrades, and Protocol 28 fleets, are refused with a clear message.

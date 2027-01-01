@@ -3,7 +3,7 @@ export { BlastError, type BlastErrorCode } from './errors.js';
 export { RpcGateway, toHex, type Gateway, type GatewayOptions } from './gateway.js';
 export { judge, SEVERITY, worst, type Evidence, type Judgement } from './judge.js';
 export { MAINNET, NETWORKS, TESTNET, type NetworkConfig, type RunnerContract } from './networks.js';
-export { conclude, hashPlan, hashReport, loaded, showValue } from './report.js';
+export { conclude, hashPlan, hashReport, loaded, onlyAsks, showValue } from './report.js';
 export { replay, withRecording, type Recording } from './replay.js';
 export { runnerArgs } from './runner.js';
 export { readRealAnswers, readRealRun } from './trace.js';

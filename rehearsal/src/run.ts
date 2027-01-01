@@ -1,6 +1,6 @@
 import { Address, Keypair, Operation, xdr } from '@stellar/stellar-sdk';
 import {
-  BlastError, loaded, readRealAnswers, readRealRun, runnerArgs, SEVERITY, together, whatIsTouched,
+  BlastError, loaded, onlyAsks, readRealAnswers, readRealRun, runnerArgs, SEVERITY, together, whatIsTouched,
   type Call, type Gateway, type NetworkConfig, type RealResult, type RealRun, type Report, type RunnerContract, type RunResult, type TestResult, type Touched,
 } from '@blast-radius/engine';
 import { DEPLOYED, fund, hex, Refused, type Attempt, type Sender } from '@blast-radius/lock';
@@ -123,20 +123,32 @@ export async function realRun(options: RealOptions): Promise<Report> {
   }
   onStep('calls', [...new Set(real.results.flatMap((result) => [result.old.tx, result.new.tx]))]);
   real.results.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
-  return withRealRun(report, real);
+  return withRealRun(report, real, unsent(report, real.results).length);
 }
 
 /** The calls that tell something about the new code. Only these are worth a real transaction. */
 export const repeatable = ({ tests }: Pick<Report, 'tests'>): TestResult[] => tests.filter(({ verdict }) => verdict !== 'cant-tell' && verdict !== 'not-affected');
 
-/** Problems before everything else, and calls of people and apps before plain questions. */
-const rank = ({ verdict, source }: TestResult) => SEVERITY.indexOf(verdict) + (source.kind === 'read' ? SEVERITY.length : 0);
+/** Problems before everything else, and calls that change something before plain questions. */
+const rank = (test: TestResult) => SEVERITY.indexOf(test.verdict) + (onlyAsks(test) ? SEVERITY.length : 0);
+
+/** The calls that fit into one run, the most important ones first. */
+const chosen = (report: Report) => repeatable(report).sort((a, b) => rank(a) - rank(b)).slice(0, MOST.calls);
+
+/**
+ * Calls that a pass needs, but that have no real result: everything we wanted to send, and every call that changes
+ * something. Plain questions beyond the limit keep their first look.
+ */
+export function unsent(report: Report, results: RealResult[]): TestResult[] {
+  const [sent, wanted] = [new Set(results.map(({ id }) => id)), new Set(chosen(report))];
+  return repeatable(report).filter((test) => !sent.has(test.id) && (wanted.has(test) || !onlyAsks(test)));
+}
 
 /** Reads what the calls need, and decides who gets which copies. */
 async function prepare({ report, network, gateway, sender }: RealOptions): Promise<{ acts: Act[]; chiefs: Map<string, Keypair>; needs: Touched }> {
-  const chosen = repeatable(report).sort((a, b) => rank(a) - rank(b)).slice(0, MOST.calls).map((test) => ({ test, item: report.plan[report.tests.indexOf(test)]! }));
-  const { upgrade, calls } = await whatIsTouched(gateway, network, { upgrade: report.upgrade, plan: chosen.map(({ item }) => item) });
-  const usable = chosen.flatMap(({ test, item }, i) => {
+  const picked = chosen(report).map((test) => ({ test, item: report.plan[report.tests.indexOf(test)]! }));
+  const { upgrade, calls } = await whatIsTouched(gateway, network, { upgrade: report.upgrade, plan: picked.map(({ item }) => item) });
+  const usable = picked.flatMap(({ test, item }, i) => {
     const touched = calls[i];
     if (!touched) return [];
     const signers = [...touched.signers];

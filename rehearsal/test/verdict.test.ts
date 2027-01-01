@@ -1,7 +1,7 @@
 import { rpc, xdr } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
 import { readRealAnswers, readRealRun, TESTNET, type RealResult, type Report, type RunResult, type TestResult } from '@blast-radius/engine';
-import { compare, settled, withRealRun, type Proof } from '../src/index.js';
+import { compare, settled, unsent, withRealRun, type Proof } from '../src/index.js';
 import recorded from './real-run.json' with { type: 'json' };
 
 interface Saved { tx: string; status: string; ledger: number; returnValue: string | null; events: string[] }
@@ -64,6 +64,25 @@ describe('the ledger has the last word', () => {
     expect(after.counts).toMatchObject({ holds: 1, breaks: 1 });
     expect(after.real?.results).toBe(results);
     expect(after.notes).toEqual(['Old.']);
+  });
+  it('and a call that could not be sent never passes', () => {
+    const action = (id: string) => test({ id, writes: true });
+    const question = (id: string) => test({ id, writes: false });
+    const sent = (...ids: string[]): RealResult[] => ids.map((id) => ({ ...pair(run(), run()), id }));
+    const report = (...tests: TestResult[]) => ({ contract: 'C', tests, interface: { removed: [], added: [], changed: [], canUpgradeAgain: true }, notes: [] }) as unknown as Report;
+    const ids = (all: Report, results: RealResult[]) => unsent(all, results).map(({ id }) => id);
+
+    const small = report(action('t1'), question('t2'), action('t3'));
+    expect(ids(small, sent('t1', 't2', 't3'))).toEqual([]);
+    expect(ids(small, sent('t1'))).toEqual(['t2', 't3']);
+    const after = withRealRun(small, { startedAt: '', setup: [], copies: [], results: sent('t1') }, 2);
+    expect(after).toMatchObject({ outcome: 'review', summary: 'Nothing breaks, but a person should look: 2 calls could not be sent for real.' });
+
+    // One run sends 16 calls. Questions may be left out, but nothing that changes something.
+    const many = (make: typeof action) => report(...Array.from({ length: 18 }, (_, i) => (i < 2 ? action : make)(`t${i + 1}`)));
+    const first = sent(...Array.from({ length: 16 }, (_, i) => `t${i + 1}`));
+    expect(ids(many(question), first)).toEqual([]);
+    expect(ids(many(action), first)).toEqual(['t17', 't18']);
   });
   it('and the report says for how many calls a copy was no help', () => {
     const report = { contract: 'C', tests: [test(), test({ id: 't2' })], interface: { removed: [], added: [], changed: [], canUpgradeAgain: true }, notes: [] } as unknown as Report;

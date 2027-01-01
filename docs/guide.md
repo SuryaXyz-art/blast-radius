@@ -22,7 +22,7 @@ Contracts are looked up on mainnet. Add `--network testnet` for one that lives o
 
 ### Add your own calls
 
-Real calls get old, so add the ones you care about. Values use the names from the contract. `after` holds the steps you run right after the upgrade, such as `migrate`.
+Real calls get old, so add the ones you care about. Values use the names from the contract. `after` holds the steps you run right after the upgrade, such as `migrate`. Add at least one call that changes something, such as a withdrawal. Plain questions alone never give a pass.
 
 ```json
 {

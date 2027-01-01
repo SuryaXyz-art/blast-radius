@@ -63,27 +63,42 @@ export function groupApps(tests: TestResult[], target: string): AppResult[] {
   }));
 }
 
-/** `onlyReads`: no real or custom call could be tested. Reading `admin()` proves nothing about anybody's money. */
-export function decide(counts: Record<Verdict, number>, diff: InterfaceDiff, onlyReads: boolean): Outcome {
+/** What a pass would hide. */
+export interface Gaps {
+  /** No call that changes something could be tested. Reading `admin()` proves nothing about anybody's money. */
+  onlyReads: boolean;
+  /** Calls that should have been sent for real, but were not. */
+  unsent: number;
+}
+
+/** A plain question. Its label is not enough: a team can also give one as its own test. */
+export const onlyAsks = ({ source, writes }: TestResult): boolean => source.kind === 'read' || writes === false;
+
+/** A call that never reaches the contract says nothing about it, so it does not count as an action here. */
+export function onlyAsked(tests: TestResult[]): boolean {
+  const useful = tests.filter(({ verdict }) => verdict !== 'cant-tell' && verdict !== 'not-affected');
+  return useful.length > 0 && useful.every(onlyAsks);
+}
+
+export function decide(counts: Record<Verdict, number>, diff: InterfaceDiff, { onlyReads, unsent }: Gaps): Outcome {
   if (counts.breaks + counts['hidden-break'] > 0) return 'breaks';
   if (counts.holds + counts.changed === 0) return 'no-verdict';
-  if (onlyReads || counts.changed > 0 || diff.removed.length > 0 || diff.changed.length > 0 || !diff.canUpgradeAgain) return 'review';
+  if (onlyReads || unsent > 0 || counts.changed > 0 || diff.removed.length > 0 || diff.changed.length > 0 || !diff.canUpgradeAgain) return 'review';
   return 'holds';
 }
 
 /** Counts everything again, after the verdict of some tests has changed. */
-export function conclude(report: Report, tests: TestResult[]): Report {
+export function conclude(report: Report, tests: TestResult[], unsent = 0): Report {
   const counts = tally(tests.map((t) => t.verdict));
   const apps = groupApps(tests, report.contract);
-  const useful = tests.filter((t) => t.verdict !== 'cant-tell');
-  const onlyReads = useful.length > 0 && useful.every((t) => t.source.kind === 'read');
-  const outcome = decide(counts, report.interface, onlyReads);
-  return { ...report, tests, counts, apps, outcome, summary: summarise(outcome, counts, apps, report.interface, onlyReads) };
+  const gaps = { onlyReads: onlyAsked(tests), unsent };
+  const outcome = decide(counts, report.interface, gaps);
+  return { ...report, tests, counts, apps, outcome, summary: summarise(outcome, counts, apps, report.interface, gaps) };
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export function summarise(outcome: Outcome, counts: Record<Verdict, number>, apps: AppResult[], diff: InterfaceDiff, onlyReads: boolean): string {
+export function summarise(outcome: Outcome, counts: Record<Verdict, number>, apps: AppResult[], diff: InterfaceDiff, { onlyReads, unsent }: Gaps): string {
   const testable = counts.holds + counts.changed + counts.breaks + counts['hidden-break'];
   if (outcome === 'no-verdict') return 'No verdict. None of the calls we found can be tested on today\'s data.';
   if (outcome === 'breaks') {
@@ -96,6 +111,7 @@ export function summarise(outcome: Outcome, counts: Record<Verdict, number>, app
   if (outcome === 'review') {
     const facts = [
       onlyReads && 'only read questions could be tested',
+      unsent > 0 && `${plural(unsent, 'call')} could not be sent for real`,
       counts.changed > 0 && `${plural(counts.changed, 'call gives', 'calls give')} a different answer`,
       diff.removed.length > 0 && `${plural(diff.removed.length, 'function is', 'functions are')} gone`,
       diff.changed.length > 0 && `${plural(diff.changed.length, 'function has', 'functions have')} a new shape`,

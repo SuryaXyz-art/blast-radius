@@ -16,7 +16,7 @@ export abstract class LiveRoom extends Room {
   private nextLook: ReturnType<typeof setTimeout> | undefined;
   private looks = 0;
   /** Why the last look did not work. */
-  private missed = '';
+  protected missed = '';
 
   constructor(root: HTMLElement, desk: Desk) {
     super(root, desk);

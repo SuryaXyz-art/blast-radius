@@ -1,13 +1,14 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import {
-  Book, GitHub, GUARD_PATH, markHistory, projectName, RULE, TRIGGERS, warnings, workflowFile,
+  Book, GitHub, GUARD_PATH, markHistory, projectName, RULE, TooManyQuestions, TRIGGERS, warnings, workflowFile,
   type Approval, type Change, type Commit, type Mark, type Project, type Step,
 } from '@blast-radius/guard';
 import program from '@blast-radius/guard/owner-button.mjs?raw';
 import { hex } from '@blast-radius/lock';
 import type { Desk, DeskUser } from './desk.js';
-import { el } from './dom.js';
+import { el, explain } from './dom.js';
 import { lane } from './guard-drawings.js';
+import { keepSeen, lastSeen } from './last-seen.js';
 import { LiveRoom } from './live-room.js';
 import { link, onStellar, WHEN, type Stamp } from './room.js';
 import { canUseBoard } from './serial-board.js';
@@ -31,6 +32,8 @@ export class GuardRoom extends LiveRoom implements DeskUser {
   private approvals = new Map<string, Approval>();
   private receipts = new Map<string, string>();
   private copied = false;
+  /** Set while the list is an old one, because GitHub answers no more questions in this hour. */
+  private seenAt: Date | null = null;
 
   constructor(root: HTMLElement, desk: Desk) {
     super(root, desk);
@@ -71,15 +74,30 @@ export class GuardRoom extends LiveRoom implements DeskUser {
   show(name: string): void {
     void this.act('Asking GitHub…', async () => {
       if (this.project?.name.toLowerCase() !== projectName(name).toLowerCase()) this.forget();
-      const project = await this.github.project(name);
+      const { project, at, missed } = await this.load(name);
       this.say('Asking Stellar who pressed…');
       await this.take(project);
+      this.seenAt = at;
+      this.missed = missed;
       this.plan();
     });
   }
 
+  /** A press needs Stellar, but not GitHub. So when GitHub says no for an hour, the last list is better than none. */
+  private async load(name: string): Promise<{ project: Project; at: Date | null; missed: string }> {
+    try {
+      const project = await this.github.project(name);
+      keepSeen(project);
+      return { project, at: null, missed: '' };
+    } catch (error) {
+      const seen = error instanceof TooManyQuestions ? lastSeen(projectName(name)) : null;
+      if (!seen) throw error;
+      return { ...seen, missed: explain(error) };
+    }
+  }
+
   private forget(): void {
-    this.project = this.book = this.alarm = null;
+    this.project = this.book = this.alarm = this.seenAt = null;
     this.approvals.clear();
   }
 
@@ -103,13 +121,16 @@ export class GuardRoom extends LiveRoom implements DeskUser {
     const presses = this.approvals.size;
     const now = await this.github.refresh(project, thorough || !project.guard);
     if (this.busy || this.project !== project) return false;
+    keepSeen(now);
+    const old = this.seenAt !== null;
+    this.seenAt = null;
     if (now === project) {
       await this.lookUp(project); // the owner may have pressed on another computer
-      return this.approvals.size > presses;
+      return old || this.approvals.size > presses;
     }
-    const old = this.alarm?.text;
+    const before = this.alarm?.text;
     await this.take(now);
-    if (this.alarm && this.alarm.text !== old) this.notify(`Careful with ${now.name}`, this.alarm.text);
+    if (this.alarm && this.alarm.text !== before) this.notify(`Careful with ${now.name}`, this.alarm.text);
     this.tellNews(project, now);
     return true;
   }
@@ -201,6 +222,8 @@ export class GuardRoom extends LiveRoom implements DeskUser {
     const [locked] = this.locked;
     return [
       project.enforced ? null : this.drawRule(project),
+      this.seenAt ? el('p', { class: 'more' }, el('b', {}, `This list is from ${WHEN.format(this.seenAt)}.`),
+        ' GitHub answers no more questions in this hour. You can still press: it counts for exactly the version in this list, not for a newer one.') : null,
       el('h3', {}, waiting.length === 0 ? 'Nothing is waiting at the gate.' : 'Waiting at the gate'),
       waiting.length > 0 ? el('ul', { class: 'lanes' }, ...waiting.map((change) => this.drawChange(change, mine))) : null,
       locked ? el('p', { class: 'more' }, 'No owner-button line on GitHub? Write ', el('code', {}, '/pressed'), ' under the pull request, and ',

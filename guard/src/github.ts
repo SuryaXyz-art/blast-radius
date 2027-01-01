@@ -90,6 +90,9 @@ interface ApiRepo { id: number; full_name: string; default_branch: string; html_
 const pullsOf = (name: string, branch: string) => `/repos/${name}/pulls?state=open&base=${branch}&per_page=${MOST_PULLS + 1}`;
 const rulesOf = (name: string, branch: string) => `/repos/${name}/rules/branches/${branch}?per_page=100`;
 
+/** GitHub answers no more questions in this hour. */
+export class TooManyQuestions extends Error {}
+
 /** Only reads. On the page it has no token, so it sees public projects and can't change anything on GitHub. */
 export class GitHub {
   private left = 60;
@@ -191,7 +194,7 @@ export class GitHub {
     if (answer.status === 422) throw new Error('GitHub does not know this commit.');
     if ((answer.status === 403 || answer.status === 429) && reset) {
       const time = new Date(reset * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      throw new Error(`GitHub answers only 60 questions per hour without a login. Try again at ${time}.`);
+      throw new TooManyQuestions(`GitHub answers only 60 questions per hour without a login. Try again at ${time}.`);
     }
     throw new Error(`GitHub answered with the error ${answer.status}. Try again later.`);
   }

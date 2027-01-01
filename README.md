@@ -1,26 +1,30 @@
 <div align="center">
 
-<img src="docs/images/logo.png" width="88" alt="">
+<a href="https://suryaxyz-art.github.io/blast-radius/"><picture><source media="(max-width: 600px)" srcset="docs/images/hero-phone.png"><img src="docs/images/hero.png" width="100%" alt="Blast Radius. Crash the upgrade, not the vault. New code hits a vault, and an app beside it falls over."></picture></a>
 
-# Blast Radius
+### Crash-test new code on a copy, before it breaks the real thing.
 
-**Crash-test new code on a copy, before it breaks the real thing.**
+<a href="https://suryaxyz-art.github.io/blast-radius/"><img src="docs/images/button-try.png" height="48" alt="Crash-test it live"></a>&nbsp;
+<a href="https://suryaxyz-art.github.io/blast-radius/#film"><img src="docs/images/button-film.png" height="48" alt="Watch the film"></a>&nbsp;
+<a href="docs/guide.md"><img src="docs/images/button-guide.png" height="48" alt="Read the guide"></a>
 
 [![Check](https://github.com/SuryaXyz-art/blast-radius/actions/workflows/check.yml/badge.svg)](https://github.com/SuryaXyz-art/blast-radius/actions/workflows/check.yml)
 [![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-7D00FF)](#contracts-on-testnet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**[Try it live](https://suryaxyz-art.github.io/blast-radius/)** · **[Watch the film](https://suryaxyz-art.github.io/blast-radius/#film)** · [Guide](docs/guide.md) · [Proof](#proof) · [All documents](docs/README.md)
-
-<a href="https://suryaxyz-art.github.io/blast-radius/#film"><img src="docs/images/film.gif" width="800" alt="A preview of the film. New code breaks the vault, the lock refuses it, and a press on a real button opens the gate."></a>
-
-The film takes six minutes and uses simple words. You can also [read it](docs/film.md).
-
 </div>
 
-A Stellar contract can replace its own code while it holds other people's money. Blast Radius tries the new code on a real copy first, shows which apps break with it, and lets nothing through without a press on a real button. **Anybody can use it: you need no wallet, no account and no board.**
+A Stellar contract can replace its own code while it holds other people's money. Blast Radius tries the new code on a real copy first, shows which apps break with it, and lets nothing through without a press on a real button.
 
-Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail).
+**Anybody can use it: you need no wallet, no account and no board.** Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail).
+
+<picture><source media="(max-width: 600px)" srcset="docs/images/numbers-phone.png"><img src="docs/images/numbers.png" width="100%" alt="115 calls repeated, from 12 contracts on mainnet. 0 false alarms when the code stayed the same. 114 alarms when the code was broken on purpose. 1 press on a real button before anything gets in."></picture>
+
+<div align="center">
+
+**[Try it](#try-it-in-30-seconds)** · **[Problem](#the-problem)** · **[How it works](#how-it-works)** · **[Proof](#proof)** · **[Run it](#how-to-run)** · **[Limitations](#limitations)** · **[All documents](docs/README.md)**
+
+</div>
 
 ## Try it in 30 seconds
 
@@ -42,14 +46,28 @@ Approving without seeing is a real risk. In 2025, the signers at Bybit saw a nor
 
 **Who it is for:** small teams that run an upgradeable vault, token or lending contract, and the people who sign or vote on its upgrades.
 
+## The film
+
+Six minutes, in simple words, with real recordings. You can also [read it](docs/film.md).
+
+<a href="https://suryaxyz-art.github.io/blast-radius/#film"><img src="docs/images/film.gif" width="100%" alt="A preview of the film. New code breaks the vault, the lock refuses it, and a press on a real button opens the gate."></a>
+
 ## What it does
 
-| Part | What it does |
-|---|---|
-| **Crash test** | Copies the contract and the apps around it to testnet, upgrades one copy, and sends the same real calls to both |
-| **Approval lock** | A contract that allows an upgrade only after two witnesses repeated the test and a person pressed a button |
-| **GitHub guard** | The same button protects the code: no change gets into the main branch without a press |
-| **Approval board** | A [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao) that makes its own key and signs only when somebody presses it. A drawn button works without one |
+<table>
+<tr>
+<td width="33%" valign="top"><a href="#1-the-crash-test"><img src="docs/images/card-test.png" width="100%" alt="New code hits a copy of the vault."></a></td>
+<td width="33%" valign="top"><a href="#2-the-approval-lock"><img src="docs/images/card-lock.png" width="100%" alt="A lock with three bolts: witness 1, witness 2 and your press."></a></td>
+<td width="33%" valign="top"><a href="#3-the-github-guard"><img src="docs/images/card-guard.png" width="100%" alt="A pull request waits in front of a closed gate."></a></td>
+</tr>
+<tr>
+<td valign="top"><b>Crash test</b><br>Copies the contract and the apps around it to testnet, upgrades one copy, and sends the same real calls to both.</td>
+<td valign="top"><b>Approval lock</b><br>Allows an upgrade only after two witnesses repeated the test and a person pressed a button.</td>
+<td valign="top"><b>GitHub guard</b><br>The same button protects the code: no change gets into the main branch without a press.</td>
+</tr>
+</table>
+
+The button is a [Baochip Dabao](https://www.crowdsupply.com/baochip/dabao), a small board that makes its own key and signs only when somebody presses it. A drawn button works without one.
 
 **What is new:**
 
@@ -58,60 +76,21 @@ Approving without seeing is a real risk. In 2025, the signers at Bybit saw a nor
 - It tests itself: a call counts only when it notices broken code.
 - One button guards two doors: the contract, and the code that it is made from.
 
-## How to run
-
-You need [Node.js](https://nodejs.org) 22.20 or newer. There are no environment variables and no secrets.
-
-```bash
-git clone https://github.com/SuryaXyz-art/blast-radius.git
-cd blast-radius
-npm install
-npm run web
-```
-
-Then open <http://localhost:5178>.
-
-Without a browser:
-
-| Command | What it does | Network |
-|---|---|---|
-| `npm run demo` | The crash test of the page, less than a minute | testnet |
-| `npm run live-check` | Crash test and lock, with nine ways to cheat, about two minutes | testnet |
-| `npm run lock-check` | A lock for a contract of your own, about two minutes | testnet |
-| `npm run guard-check` | The GitHub guard, about a minute | testnet |
-| `npm run check` | Types and all tests | offline |
-| `npm run replay` | Shows a recorded run again | offline |
-
-The testnet commands make and fund their own accounts. Tested on Windows 11, and the JavaScript parts also on Ubuntu 24.04.
-
 ## How it works
 
-```mermaid
-flowchart LR
-  A[New code] --> B[Two copies on testnet,<br>one gets the upgrade]
-  B --> D[Same calls<br>to both]
-  D --> E{Does anything<br>break?}
-  E -- yes --> F[Refused]
-  E -- no --> G[Two witnesses<br>repeat it]
-  G --> H[A person presses,<br>and it upgrades]
-```
+<picture><source media="(max-width: 600px)" srcset="docs/images/steps-phone.png"><img src="docs/images/steps.png" width="100%" alt="1. Copy the contract and the apps around it, twice, with their live data. 2. Upgrade one copy with the new code. 3. Send the same signed transactions to both copies. 4. Compare what the ledger says."></picture>
 
 ### 1. The crash test
 
-It finds the real calls of the last seven days, including those that came through other apps. A first look in a dry run picks the calls that are worth sending, and tries each one with broken code too: a call that can't notice broken code proves nothing. Then it happens for real, on testnet:
-
-1. **Copy.** Every contract that takes part gets two copies, with its code and its live data.
-2. **Upgrade.** One copy of each pair gets the new code, through the contract's own `upgrade` function.
-3. **Send.** The same calls go to both copies, as signed transactions.
-4. **Compare.** The verdict comes from the ledger.
+It finds the real calls of the last seven days, including those that came through other apps. A first look in a dry run picks the calls that are worth sending, and tries each one with broken code too: a call that can't notice broken code proves nothing. Then it happens for real, on testnet. The upgrade goes through the contract's own `upgrade` function, every call is a signed transaction, and the verdict comes from the ledger.
 
 | Verdict | Meaning |
 |---|---|
-| Breaks | Works with the live code, fails with the new code |
-| Hidden break | Says "success", but new errors appear inside |
-| Different | Works, but gives another answer, such as a balance of zero |
-| Works | Works the same, and the broken code was noticed |
-| Can't tell | Already fails today, so it proves nothing |
+| 🔴 **Breaks** | Works with the live code, fails with the new code |
+| 🟠 **Hidden break** | Says "success", but new errors appear inside |
+| 🟡 **Different** | Works, but gives another answer, such as a balance of zero |
+| 🟢 **Works** | Works the same, and the broken code was noticed |
+| ⚪ **Can't tell** | Already fails today, so it proves nothing |
 
 This works for contracts on testnet and mainnet. The original is only read.
 
@@ -164,9 +143,39 @@ No project at hand? The page has a small practice shop, where you can also play 
 
 All runs, contracts and transactions: [docs/proof.md](docs/proof.md)
 
+## How to run
+
+You need [Node.js](https://nodejs.org) 22.20 or newer. There are no environment variables and no secrets.
+
+```bash
+git clone https://github.com/SuryaXyz-art/blast-radius.git
+cd blast-radius
+npm install
+npm run web
+```
+
+Then open <http://localhost:5178>.
+
+<details><summary><b>Without a browser: six commands</b></summary>
+
+| Command | What it does | Network |
+|---|---|---|
+| `npm run demo` | The crash test of the page, less than a minute | testnet |
+| `npm run live-check` | Crash test and lock, with nine ways to cheat, about two minutes | testnet |
+| `npm run lock-check` | A lock for a contract of your own, about two minutes | testnet |
+| `npm run guard-check` | The GitHub guard, about a minute | testnet |
+| `npm run check` | Types and all tests | offline |
+| `npm run replay` | Shows a recorded run again | offline |
+
+The testnet commands make and fund their own accounts. Tested on Windows 11, and the JavaScript parts also on Ubuntu 24.04.
+
+</details>
+
 ## Project map
 
 Every folder has its own short guide.
+
+<details><summary><b>All folders</b></summary>
 
 | Folder | What is inside |
 |---|---|
@@ -182,11 +191,13 @@ Every folder has its own short guide.
 | [examples](examples) | Recorded results from real contracts |
 | [docs](docs) | Guide, proof, limitations and the text of the film |
 
+</details>
+
 Good places to start reading: [rehearsal/src/run.ts](rehearsal/src/run.ts), [contracts/twin/src/lib.rs](contracts/twin/src/lib.rs), [engine/src/crash-test.ts](engine/src/crash-test.ts), [contracts/gate/src/lib.rs](contracts/gate/src/lib.rs) and [guard/owner-button.mjs](guard/owner-button.mjs).
 
 **How a copy is made.** A contract can only write its own storage. So every copy starts as our contract `twin`, takes over the saved data of the original in its constructor, and then replaces its own code with the code of the original. The address of a copy is known before it exists, so all copies already know each other: every old address in the data and in the calls is exchanged for the new one.
 
-<details><summary>Stellar tools that it uses</summary>
+<details><summary><b>Stellar tools that it uses</b></summary>
 
 | Stellar tool | What it does here |
 |---|---|
@@ -208,6 +219,8 @@ Good places to start reading: [rehearsal/src/run.ts](rehearsal/src/run.ts), [con
 
 ### Contracts on testnet
 
+<details><summary><b>Eight addresses</b></summary>
+
 | On testnet | Address |
 |---|---|
 | Practice: builds a town in one transaction | [`CDCJ4Q…CIJR`](https://stellar.expert/explorer/testnet/contract/CDCJ4QYCZRF452COR7XV4ONIPBGSYQNBFC3JQ7IIMZJCVBPHP3QTCIJR) |
@@ -218,6 +231,8 @@ Good places to start reading: [rehearsal/src/run.ts](rehearsal/src/run.ts), [con
 | Shop | [`CDT47K…Q4LI`](https://stellar.expert/explorer/testnet/contract/CDT47KH3CKPJLOYKJLMI6JVOESJWEFPM6TWTB5KJANFFPV7XLK5VQ4LI) |
 | Club | [`CC24DR…LTQ6`](https://stellar.expert/explorer/testnet/contract/CC24DRNHZFIS57DDCXIAZ4FOKPC3JDJVJY5WEOOIR5C6DVKSODLRLTQ6) |
 | Lender | [`CAAL5D…TQ6R`](https://stellar.expert/explorer/testnet/contract/CAAL5DWOBEIMJEDKJBFA6273VZJXCP6DDQHULVCW3HAA4XOR5AGNTQ6R) |
+
+</details>
 
 How to build and upload them: [contracts/README.md](contracts/README.md#build-and-upload)
 

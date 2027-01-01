@@ -38,13 +38,17 @@ Also on 27 December. In the practice shop of the page, three presses on the Daba
 
 ## The guard, on GitHub itself
 
-On 29 December 2026 the owner of this repository switched its guard on, with a press on the Dabao:
+On 29 December 2026 the owner of this repository switched its guard on, with a press on the Dabao. The next change came as a pull request, and GitHub refused to merge it until the owner pressed again:
 
 | Step | Link |
 |---|---|
 | The approval book of this repository | [`CDG4WO…KV6W`](https://stellar.expert/explorer/testnet/contract/CDG4WOZ6SJWLQJZ5ASXVJRAHI3KJ4ODZWVV7GOMDFXZ5XZBRVDRKKV6W) |
 | The change that adds the guard | [commit](https://github.com/SuryaXyz-art/blast-radius/commit/3d634448c2d5e2a2a42e18c9a1dcdf95b9e89437) |
 | The press for exactly this change | [transaction](https://stellar.expert/explorer/testnet/tx/f43909006783dac289aaf9693c1fba4b072af1e2052dbe88acbf9a5080726c71) |
+| The first pull request behind the guard | [pull request 1](https://github.com/SuryaXyz-art/blast-radius/pull/1) |
+| The press that opened the gate for it, at 14:14 | [transaction](https://stellar.expert/explorer/testnet/tx/d58875f4cb099825fa5c0ed6d28c49f7c0407e0a796604de4614474820c45952) |
+
+![GitHub refuses to merge, because the check owner-button is still waiting.](images/github-blocked.jpg)
 
 You can check it yourself. This asks GitHub and Stellar, and needs no account:
 
@@ -97,5 +101,7 @@ On 29 December 2026, with `node scripts/survey.mjs`. It took 14 contracts that w
 | The previous code of the same contract | 4 alarms and 7 different answers. All 4 call functions that the previous code doesn't have |
 
 In all three rounds, the real transactions agreed with the first look in 114 of 115 calls, and the last one is the call that doesn't work on a copy. For 9 of the 12 contracts, only read questions still worked, so the tool asks a person to look. Old calls often fail today, for example because the balance is gone. **Add your own calls to get a real answer.**
+
+Since 1 January 2027 the tool is stricter: it looks at what a call does, not at where it comes from. In a new first look on that day, one of the other three contracts, `CAUQXH…`, also gets "a person should look", because none of its calls changes anything.
 
 The full table, with links to the copies, is in [examples/survey-result.json](../examples/survey-result.json). It is a small number of contracts on one day: evidence, not a guarantee. The original contracts were only read, and **none of this is a finding against those projects**.

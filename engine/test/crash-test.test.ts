@@ -22,14 +22,14 @@ const known = (code: string) => code === hashOf(V1) || code === hashOf(GOOD);
 const vault: Script = (code, call) => {
   const inner = [{ from: SHOP, to: TARGET, fn: 'withdraw' }];
   const lost = { contract: TARGET, code: 11 };
-  if (call.contract === SHOP) return known(code) ? { value: i128(1n), inner } : { error: lost, inner };
+  if (call.contract === SHOP) return known(code) ? { value: i128(1n), inner, saves: true } : { error: lost, inner };
   if (call.contract === QUIET) {
     const quiet = [{ from: QUIET, to: TARGET, fn: 'withdraw' }];
-    return known(code) ? { value: i128(1n), inner: quiet } : { value: i128(1n), inner: quiet, swallowed: [lost] };
+    return known(code) ? { value: i128(1n), inner: quiet, saves: true } : { value: i128(1n), inner: quiet, swallowed: [lost] };
   }
   if (call.fn === 'claim') return { value: i128(1n), saves: true };
   if (code === hashOf(BAD)) return call.fn === 'withdraw' ? { error: lost } : { value: i128(0n) };
-  return known(code) ? { value: i128(100n) } : { error: lost };
+  return known(code) ? { value: i128(100n), saves: call.fn === 'withdraw' } : { error: lost };
 };
 
 function setup(script: Script = vault) {
@@ -120,6 +120,39 @@ describe('crashTest', () => {
     expect(report.tests).toContainEqual(expect.objectContaining({ source: { kind: 'custom', label: 'small withdrawal' }, verdict: 'holds' }));
     const withStep = chain.simulated.filter((calls) => calls.length === 3);
     expect(withStep.length).toBe(report.tests.length);
+  });
+
+  it('does not pass code because of a plain question, whoever asks it', async () => {
+    const { chain, test } = setup();
+    chain.history = [];
+    const question = { contract: TARGET, function: 'total', label: 'our own test' };
+    for (const code of [hashOf(V1), chain.upload(GOOD)]) {
+      const report = await test(code, { custom: [question], limits: { reads: 0 } });
+      expect(report.tests).toMatchObject([{ verdict: 'holds', writes: false, source: { kind: 'custom' } }]);
+      expect(report.outcome).toBe('review');
+      // A witness who gets this plan decides the same, also when somebody has changed the label.
+      const plan = report.plan.map((item) => ({ ...item, source: { kind: 'real' as const, txHash: 'x', ledger: 1 } }));
+      expect((await test(code, { plan })).outcome).toBe('review');
+    }
+  });
+
+  it('does not pass it either when a call to another contract is added', async () => {
+    const { chain, test } = setup((code, call) => (call.contract === id(9) ? { value: i128(1n), saves: true } : vault(code, call, 1)));
+    chain.history = [];
+    const custom = [{ contract: TARGET, function: 'total' }];
+    const { plan } = await test(hashOf(V1), { custom, limits: { reads: 0 } });
+    const report = await test(hashOf(V1), { plan: [...plan, { ...plan[0]!, contract: id(9), fn: 'pay' }] });
+    expect(report.tests.map(({ verdict }) => verdict).sort()).toEqual(['holds', 'not-affected']);
+    expect(report.outcome).toBe('review');
+  });
+
+  it('passes the same question together with a call that changes something', async () => {
+    const { chain, test } = setup();
+    chain.history = [];
+    const report = await test(chain.upload(GOOD), { limits: { reads: 0 }, custom: [
+      { contract: TARGET, function: 'total' }, { contract: TARGET, function: 'withdraw', args: { arg0: USER, arg1: 7n } }] });
+    expect(report.tests.map(({ writes }) => writes).sort()).toEqual([false, true]);
+    expect(report.outcome).toBe('holds');
   });
 
   it('tests calls that go through our own runner with the other one, because a contract can not re-enter itself', async () => {

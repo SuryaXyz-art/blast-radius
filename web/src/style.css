@@ -33,7 +33,7 @@ button.go:hover:not(:disabled) { background: #ffe14d; }
 .brand svg { width: 1.9rem; }
 .brand circle { fill: var(--tape); stroke: var(--ink); stroke-width: 2; }
 .bar nav { display: flex; gap: 1.5rem; font-weight: 700; }
-.bar nav a { text-decoration: none; padding: .3rem 0; }
+.bar nav a { text-decoration: none; padding: .3rem 0; white-space: nowrap; }
 .bar nav a:hover { text-decoration: underline; }
 
 .intro { display: grid; grid-template-columns: max-content minmax(18rem, 34rem); justify-content: space-between; align-items: end; gap: 1rem 3rem; padding: 2rem var(--side) 1.4rem; }
@@ -158,6 +158,18 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .own input[type='file'] { padding: .35rem .5rem; font-family: var(--text); }
 .own :is(input, select) { border: 2px solid var(--ink); border-radius: 3px; padding: .5rem .6rem; min-height: 44px; background: var(--paper); width: 100%; font-weight: 400; }
 
+/* The film, with its parts like the tracks of a tape. */
+.film { padding: 3.2rem var(--side) 3.4rem; border-top: 2px solid var(--ink); }
+.film-head { display: grid; grid-template-columns: max-content minmax(18rem, 34rem); justify-content: space-between; align-items: end; gap: 1rem 3rem; }
+.player { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.4rem; align-items: start; margin-top: 1.8rem; max-width: 84rem; }
+.player video { display: block; width: 100%; height: auto; border: 2px solid var(--ink); border-radius: 3px; background: var(--ink); }
+.tracks { list-style: none; padding: 0; border-top: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); column-gap: 1.4rem; }
+.tracks li { border-bottom: 1px solid var(--line); }
+.tracks button { display: flex; gap: .8rem; width: 100%; min-height: 0; padding: .45rem .6rem; border: 0; border-radius: 0; text-align: left; font-weight: 400; }
+.tracks b { min-width: 2.6rem; font-family: var(--mono); font-weight: 400; color: var(--steel); }
+.tracks [aria-current] { background: var(--tape); font-weight: 700; }
+.tracks [aria-current] b { color: var(--ink); }
+
 /* The vault room. */
 .lock { background: var(--ink); color: var(--paper); padding: 3.4rem var(--side) 3.6rem; }
 .lock :focus-visible { outline-color: var(--tape); box-shadow: none; }
@@ -202,10 +214,13 @@ th, td { text-align: left; padding: .6rem 1.5rem .6rem 0; border-bottom: 1px sol
 thead th { border-bottom: 2px solid var(--ink); }
 .how h3 { margin-top: 1rem; }
 .limits { padding-left: 1.2rem; max-width: 62ch; display: grid; gap: .3rem; }
-footer { padding: 1.4rem var(--side); border-top: 2px solid var(--ink); color: var(--steel); font-size: .95rem; }
+footer { padding: 1.4rem var(--side); border-top: 2px solid var(--ink); color: var(--steel); font-size: .95rem; display: grid; gap: .6rem; }
+footer nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; color: var(--ink); font-weight: 700; }
+footer nav a { padding: .2rem 0; }
 
 @media (max-width: 60rem) {
-  .intro, .lock-head, .door-wrap { grid-template-columns: minmax(0, 1fr); }
+  .bar nav a:last-child { display: none; }
+  .intro, .film-head, .player, .lock-head, .door-wrap { grid-template-columns: minmax(0, 1fr); }
   .crates, .own form { grid-template-columns: minmax(0, 1fr); }
   .stage { overflow: hidden; }
   .stage svg { width: 163%; margin-left: -63%; max-height: none; }
@@ -216,8 +231,9 @@ footer { padding: 1.4rem var(--side); border-top: 2px solid var(--ink); color: v
   .bolt { grid-template-columns: 3.5rem minmax(0, 1fr); }
   .bolt > :nth-child(3) { grid-column: 2; justify-self: start; }
 }
+/* A small screen keeps the way to the film, which explains the rest. */
+@media (max-width: 44rem) { .bar nav a:not(:nth-child(2)) { display: none; } }
 @media (max-width: 34rem) {
-  .bar nav a:not(:nth-child(2)) { display: none; }
   /* The drawing is half as big on a phone, so its words are twice as large. */
   #scene .name { font-size: 29px; }
   #scene .state { font-size: 25px; }

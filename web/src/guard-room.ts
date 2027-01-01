@@ -1,6 +1,6 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import {
-  Book, GitHub, GUARD_PATH, markHistory, projectName, RULE, warnings, workflowFile,
+  Book, GitHub, GUARD_PATH, markHistory, projectName, RULE, TRIGGERS, warnings, workflowFile,
   type Approval, type Change, type Commit, type Mark, type Project, type Step,
 } from '@blast-radius/guard';
 import program from '@blast-radius/guard/owner-button.mjs?raw';
@@ -203,6 +203,8 @@ export class GuardRoom extends LiveRoom implements DeskUser {
       project.enforced ? null : this.drawRule(project),
       el('h3', {}, waiting.length === 0 ? 'Nothing is waiting at the gate.' : 'Waiting at the gate'),
       waiting.length > 0 ? el('ul', { class: 'lanes' }, ...waiting.map((change) => this.drawChange(change, mine))) : null,
+      locked ? el('p', { class: 'more' }, 'No owner-button line on GitHub? Write ', el('code', {}, '/pressed'), ' under the pull request, and ',
+        link(`${project.url}/settings/actions`, 'let the guard start by itself'), ': under Policies, allow ', el('code', {}, TRIGGERS.join(', ')), ' for ', el('code', {}, GUARD_PATH), '.') : null,
       project.more ? el('p', { class: 'more' }, `These are the newest ${waiting.length}. `,
         link(`${project.url}/pulls`, 'See all on GitHub')) : null,
       locked && !mine
@@ -229,6 +231,16 @@ export class GuardRoom extends LiveRoom implements DeskUser {
       el('a', { href: `data:application/json,${encodeURIComponent(JSON.stringify(RULE, null, 2))}`, download: 'owner-button-rule.json' }, 'Save the rule'),
       link(`${project.url}/settings/rules`, 'Open the rules on GitHub'),
       el('span', {}, 'There, choose New ruleset, then Import a ruleset, and take the saved file.'));
+  }
+
+  /** GitHub blocks the trigger for pull requests in public projects, until the owner allows it for this one file. */
+  private drawTriggers(project: Project): Node[] {
+    const names = TRIGGERS.flatMap((name, i) => [i === 0 ? '' : i === TRIGGERS.length - 1 ? ' and ' : ', ', el('code', {}, name)]);
+    return [
+      el('p', {}, 'In public projects, GitHub does not start a check like this one for new pull requests until you allow it. Without this step the gate stays closed, but the guard notices a pull request late, or when somebody writes ', el('code', {}, '/pressed'), ' under it.'),
+      el('p', { class: 'row' }, link(`${project.url}/settings/actions`, 'Open the Actions settings on GitHub'), el('span', {}, 'On the left, under Actions, choose Policies. Make a new policy and set it to Active.')),
+      el('p', {}, 'Target only the workflow file ', el('code', {}, GUARD_PATH), '. Then restrict the events, and allow exactly these: ', ...names, '.'),
+    ];
   }
 
   /** The button for one approval, or a note when this browser can't reach a board. */
@@ -293,7 +305,8 @@ export class GuardRoom extends LiveRoom implements DeskUser {
             link(`${project.url}/new/${encodeURIComponent(project.branch)}?filename=${GUARD_PATH}`, 'Open GitHub, paste it and commit')),
           el('details', {}, el('summary', {}, `Read ${GUARD_PATH}`), el('pre', {}, text))),
         step(3, 'Make GitHub obey it', book !== null, this.drawRuleLinks(project)),
-        step(4, 'Press for the first time', book !== null,
+        step(4, 'Let the guard start by itself', book !== null, ...this.drawTriggers(project)),
+        step(5, 'Press for the first time', book !== null,
           el('p', { class: 'row' }, this.button('again', 'Look again', () => this.show(project.name)),
             el('span', {}, 'This page notices by itself when you are done on GitHub. The guard is the first change that needs your press.')))),
       this.drawLive(),

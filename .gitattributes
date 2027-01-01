@@ -4,3 +4,6 @@
 *.wasm binary
 *.gz binary
 *.jpg binary
+*.png binary
+*.gif binary
+*.mp4 binary

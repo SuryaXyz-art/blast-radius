@@ -1,6 +1,14 @@
 # Guide
 
+How to use Blast Radius for your own contract and your own project. New here? [The film](film.md) explains the idea in six minutes.
+
+- [Crash-test your contract](#crash-test-your-contract)
+- [Lock your contract, on testnet](#lock-your-contract-on-testnet)
+- [Guard your GitHub project](#guard-your-github-project)
+
 ## Crash-test your contract
+
+The easiest way is the [live page](https://blast-radius-stellar.vercel.app/): open **Test your own contract** there. This is the same for the command line:
 
 ```bash
 npm run build
@@ -14,7 +22,7 @@ Contracts are looked up on mainnet. Add `--network testnet` for one that lives o
 
 ### Add your own calls
 
-Real calls get old, so add the ones you care about. Values use the names from the contract. `after` holds the steps you run right after the upgrade, such as `migrate`.
+Real calls get old, so add the ones you care about. Values use the names from the contract. `after` holds the steps you run right after the upgrade, such as `migrate`. Add at least one call that changes something, such as a withdrawal. Plain questions alone never give a pass.
 
 ```json
 {
@@ -47,7 +55,17 @@ In PowerShell, write the secret like this: `$env:WITNESS_SECRET='S…'; npm run 
 
 ## Guard your GitHub project
 
-On the page, go to **GitHub guard**, type your project and follow the four steps. The project must be public, because the page reads GitHub without a login. The address of the page then leads back to your project, so you can keep it as a bookmark.
+On the page, go to **GitHub guard**, type your project and follow the five steps. The project must be public, because the page reads GitHub without a login. The address of the page then leads back to your project, so you can keep it as a bookmark.
+
+### Let the guard start by itself
+
+Since December 2026, GitHub blocks the trigger `pull_request_target` in public projects, and the guard needs it to notice a new pull request. The gate stays closed without it, but the guard notices a pull request late, or when somebody writes `/pressed` under it. Allow the trigger for this one file:
+
+1. On GitHub, open **Settings** of the project. On the left, under **Actions**, choose **Policies**, and make a new policy.
+2. Set it to **Active**, and target only the workflow `.github/workflows/owner-button.yml`.
+3. Restrict the events, and allow exactly these five: `pull_request_target`, `push`, `issue_comment`, `schedule` and `workflow_dispatch`.
+
+All other workflows keep GitHub's protection. GitHub blocks this trigger because it is dangerous when a workflow runs code from a pull request. The guard never does that: it downloads no code, and only reads fingerprints. [GitHub explains the policy here](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
 
 A computer that publishes the project can ask before it starts:
 

@@ -4,7 +4,7 @@ import { BlastError } from './errors.js';
 import { RpcGateway, type Gateway } from './gateway.js';
 import { judge, tally } from './judge.js';
 import type { NetworkConfig, RunnerContract } from './networks.js';
-import { decide, fromPlan, groupApps, hashTests, saved, showValue, summarise, toPlan } from './report.js';
+import { decide, fromPlan, groupApps, hashTests, onlyAsked, saved, showValue, summarise, toPlan } from './report.js';
 import { bundle } from './runner.js';
 import { ContractSpec, diffInterface, findUpgrade } from './spec.js';
 import { groupRealCalls, knownUsers, suggestReads } from './tests-from.js';
@@ -204,7 +204,10 @@ async function fourRuns(item: TestCase, target: string, bench: Bench, lane: numb
   const [before, after] = [shown(control), shown(candidate)];
   const verdict = judge({ control, candidate, sabotage, recheck, touchesTarget: calls.length > 0 }, bench.names);
   if (verdict.verdict === 'changed' && before !== after) verdict.reason = `Still works, but answers ${after} instead of ${before}.`;
-  return { ...base, ...where, before, after, ...verdict };
+  const result = { ...base, ...where, before, after, ...verdict };
+  if (item.source.kind === 'read' || !['holds', 'changed'].includes(verdict.verdict)) return result;
+  // Where a call comes from says nothing about what it does. The upgrade saves data too, so here the call runs without it.
+  return { ...result, writes: (await bench.run([], item.call, lane)).writes };
 }
 
 const shown = (run: RunResult) => (run.value ? showValue(xdr.ScVal.fromXdr(run.value, 'base64')) : null);
@@ -289,12 +292,12 @@ function buildReport(input: {
   const apps = groupApps(tests, contract);
   const counts = tally(tests.map((t) => t.verdict));
   const useful = tests.filter((t) => t.verdict !== 'cant-tell');
-  const onlyReads = useful.length > 0 && useful.every((t) => t.source.kind === 'read');
-  const outcome = decide(counts, diff, onlyReads);
+  const gaps = { onlyReads: onlyAsked(tests), unsent: 0 };
+  const outcome = decide(counts, diff, gaps);
 
   const reached = new Set(useful.flatMap((t) => t.reached));
   const open = [...oldSpec.functions.keys()].filter((name) => !name.startsWith('__') && name !== upgradeFn);
-  if (onlyReads) notes.push('No real transaction could be tested. Add your own calls to get a real answer.');
+  if (gaps.onlyReads) notes.push('None of these calls changes anything. Add one that does, such as a withdrawal, to get a real answer.');
   if (network.name === 'mainnet') notes.push('Tested on public data. This is not a finding against the project.');
 
   const ledgers = tests.map((t) => t.ledger).filter((l) => l > 0);
@@ -308,7 +311,7 @@ function buildReport(input: {
     runner: runner.id,
     control: same.ok ? 'same-code' : 'plain',
     outcome,
-    summary: summarise(outcome, counts, apps, diff, onlyReads),
+    summary: summarise(outcome, counts, apps, diff, gaps),
     counts,
     interface: diff,
     coverage: { reached: open.filter((f) => reached.has(f)), notReached: open.filter((f) => !reached.has(f)) },

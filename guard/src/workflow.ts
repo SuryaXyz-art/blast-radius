@@ -9,6 +9,12 @@ export interface GuardFile {
   text: string;
 }
 
+/**
+ * Everything that starts the guard. GitHub blocks `pull_request_target` in public projects until the owner allows it, and
+ * a policy that allows it must name the others too, because it blocks what it does not name.
+ */
+export const TRIGGERS = ['pull_request_target', 'push', 'issue_comment', 'schedule', 'workflow_dispatch'];
+
 /** The complete guard for one project, as one file. `script` is owner-button.mjs. */
 export function workflowFile(script: string, { book, board, branch }: { book: string; board: string; branch: string }): string {
   const program = script.trimEnd().split(/\r?\n/).map((line) => (line === '' ? '' : `          ${line}`)).join('\n');

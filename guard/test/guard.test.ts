@@ -3,7 +3,7 @@ import { Keypair, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { TESTNET } from '@blast-radius/engine';
 import { hex } from '@blast-radius/lock';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Book, GitHub, GUARD_PATH, isEnforced, markHistory, projectName, readGuardFile, RULE, stepDigest, TRIGGERS, warnings, workflowFile, type Commit, type FileChange } from '../src/index.js';
+import { Book, GitHub, GUARD_PATH, isEnforced, markHistory, projectName, readGuardFile, RULE, stepDigest, TooManyQuestions, TRIGGERS, warnings, workflowFile, type Commit, type FileChange } from '../src/index.js';
 // @ts-expect-error A helper in plain JavaScript.
 import { fakeGitHub, NAME, PROJECT, treeHash } from './fake-github.mjs';
 
@@ -221,6 +221,7 @@ describe('GitHub', () => {
     await expect(read()).rejects.toThrow('still empty');
     answer(403, { 'x-ratelimit-reset': '1800000000' });
     await expect(read()).rejects.toThrow('60 questions per hour');
+    await expect(read()).rejects.toBeInstanceOf(TooManyQuestions);
     vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch'); });
     await expect(read()).rejects.toThrow('Check your internet');
   });

@@ -17,7 +17,7 @@ What is unfinished, simplified or not protected.
 - In a public project, GitHub blocks the trigger that tells the guard about a new pull request, until the owner [allows it](guide.md#let-the-guard-start-by-itself). Without that, nothing gets in, but the guard notices a pull request late, or when somebody writes `/pressed` under it.
 - The guard covers the main branch, not tags and releases. It looks at the last eight changes, and it does not notice when the whole history is set back to an older version that was approved.
 - The board can't show which change it signs, so a virus on the owner's computer could ask for a press for another one. The page and Stellar show afterwards which gate has opened.
-- The page is hosted on GitHub too, so a thief with that account could change it. For a real project, press from a copy of the page on your own computer.
+- The page is hosted on Vercel, so somebody who gets into that account could change it. For a real project, press from a copy of the page on your own computer.
 - An approval names a version by Git's own fingerprint, which is SHA-1. It stays on Stellar for about 180 days unless somebody renews it. Testnet is also wiped from time to time. Then a project needs a new book: switch the rule off, take the guard file out, and set the guard up again.
 - A pass covers only the calls that were tested, and at least one of them must change something. It does not replace an audit.
 - Stellar's public servers remember about seven days. A quieter app can be missed, and so can a call without any event.

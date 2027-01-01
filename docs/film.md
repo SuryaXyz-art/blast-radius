@@ -1,8 +1,8 @@
 # The film
 
-Six minutes, in simple words, with real recordings. **[Watch it on the page](https://suryaxyz-art.github.io/blast-radius/#film)**
+Six minutes, in simple words, with real recordings. **[Watch it on the page](https://blast-radius-stellar.vercel.app/#film)**
 
-[![The film](images/film.gif)](https://suryaxyz-art.github.io/blast-radius/#film)
+[![The film](images/film.gif)](https://blast-radius-stellar.vercel.app/#film)
 
 It has music and no voice, so you can read along. Everything that it says is here too.
 
@@ -121,7 +121,7 @@ Under the hood are 8 contracts in Rust, more than 200 automatic tests, 0 servers
 
 No expert needed. If you can press a button, you can protect your project.
 
-- **Try the crash test.** [Open the page](https://suryaxyz-art.github.io/blast-radius/) and click once. No wallet, no account, about 30 seconds.
+- **Try the crash test.** [Open the page](https://blast-radius-stellar.vercel.app/) and click once. No wallet, no account, about 30 seconds.
 - **Lock your contract**, with two friends and one button. [How](guide.md#lock-your-contract-on-testnet)
 - **Guard your project** on GitHub, in about five minutes. [How](guide.md#guard-your-github-project)
 

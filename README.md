@@ -1,11 +1,11 @@
 <div align="center">
 
-<a href="https://suryaxyz-art.github.io/blast-radius/"><picture><source media="(max-width: 600px)" srcset="docs/images/hero-phone.png"><img src="docs/images/hero.png" width="100%" alt="Blast Radius. Crash the upgrade, not the vault. New code hits a vault, and an app beside it falls over."></picture></a>
+<a href="https://blast-radius-stellar.vercel.app/"><picture><source media="(max-width: 600px)" srcset="docs/images/hero-phone.png"><img src="docs/images/hero.png" width="100%" alt="Blast Radius. Crash the upgrade, not the vault. New code hits a vault, and an app beside it falls over."></picture></a>
 
 ### Crash-test new code on a copy, before it breaks the real thing.
 
-<a href="https://suryaxyz-art.github.io/blast-radius/"><img src="docs/images/button-try.png" height="48" alt="Crash-test it live"></a>&nbsp;
-<a href="https://suryaxyz-art.github.io/blast-radius/#film"><img src="docs/images/button-film.png" height="48" alt="Watch the film"></a>&nbsp;
+<a href="https://blast-radius-stellar.vercel.app/"><img src="docs/images/button-try.png" height="48" alt="Crash-test it live"></a>&nbsp;
+<a href="https://blast-radius-stellar.vercel.app/#film"><img src="docs/images/button-film.png" height="48" alt="Watch the film"></a>&nbsp;
 <a href="docs/guide.md"><img src="docs/images/button-guide.png" height="48" alt="Read the guide"></a>
 
 [![Check](https://github.com/SuryaXyz-art/blast-radius/actions/workflows/check.yml/badge.svg)](https://github.com/SuryaXyz-art/blast-radius/actions/workflows/check.yml)
@@ -28,7 +28,7 @@ A Stellar contract can replace its own code while it holds other people's money.
 
 ## Try it in 30 seconds
 
-1. Open **<https://suryaxyz-art.github.io/blast-radius/>** and press **Crash-test it**.
+1. Open **<https://blast-radius-stellar.vercel.app/>** and press **Crash-test it**.
 2. Watch what the new code does to three people and three apps. Every line links to its transactions.
 3. Scroll down, build your own lock, and try to force the bad code through. Or type a project on GitHub and see what is waiting there.
 
@@ -50,7 +50,7 @@ Approving without seeing is a real risk. In 2025, the signers at Bybit saw a nor
 
 Six minutes, in simple words, with real recordings. You can also [read it](docs/film.md).
 
-<a href="https://suryaxyz-art.github.io/blast-radius/#film"><img src="docs/images/film.gif" width="100%" alt="A preview of the film. New code breaks the vault, the lock refuses it, and a press on a real button opens the gate."></a>
+<a href="https://blast-radius-stellar.vercel.app/#film"><img src="docs/images/film.gif" width="100%" alt="A preview of the film. New code breaks the vault, the lock refuses it, and a press on a real button opens the gate."></a>
 
 ## What it does
 

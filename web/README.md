@@ -1,6 +1,6 @@
 # Page
 
-The page on **<https://suryaxyz-art.github.io/blast-radius/>**. It has no server of its own: your browser talks to Stellar's public servers and to GitHub.
+The page on **<https://blast-radius-stellar.vercel.app/>**. It has no server of its own: your browser talks to Stellar's public servers and to GitHub.
 
 ```bash
 npm install
